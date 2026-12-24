@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Drawing quantity takeoff</title>
+<meta name="claude:search" content="A construction quantity takeoff tool. A person uploads DWG, DXF or PDF drawings, the page measures beam plans from CAD, Claude reads each PDF sheet, and the page lists quantities for civil, interior, electrical, plumbing, fire, HVAC and mechanical fabrication work, with every measurement editable. It has an on-sheet measuring tool, rates, saved projects and Excel export. White page with a highlighter-yellow band. Also called a BOQ generator, bill of quantities or estimating tool.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#161613);--ink:light-dark(#191917,#f3f1e8);--mute:light-dark(#5d5b52,#b3b0a3);--line:light-dark(#d9d7cc,#3b3a33);--soft:light-dark(#f5f4ee,#22211c);--yel:light-dark(#ffe14a,#e9c92f);--red:light-dark(#c62a1c,#ff8574);--k:#191917}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,"Segoe UI",sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Barlow Semi Condensed",Barlow,"Arial Narrow",sans-serif;line-height:1.08;margin:0;text-wrap:balance}
+h1{font-size:clamp(32px,5vw,52px);font-weight:700}h2{font-size:28px}h3{font-size:19px}
+p{margin:0}small{font-size:14px;color:var(--mute)}
+.band{padding:28px max(4vw,16px)}.in{max-width:1240px;margin:auto}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.sp{flex:1}
+button,select,input,textarea{font:inherit;color:inherit}label.f>*{font-weight:400}
+button{min-height:44px;padding:8px 16px;border:1.5px solid currentColor;border-radius:4px;background:transparent;font-weight:600;cursor:pointer}
+button:disabled{opacity:.45;cursor:default}
+button.go{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.y button.go{background:var(--k);color:#fff;border-color:var(--k)}
+button.q{border-color:transparent;text-decoration:underline;text-underline-offset:3px;padding:8px}
+:focus-visible{outline:3px solid light-dark(#1d62d6,#8dbbff);outline-offset:2px}
+select,input:not([type=checkbox],[type=file]),textarea{min-height:44px;padding:8px 10px;border:1.5px solid var(--line);border-radius:4px;background:var(--bg);width:100%}
+input[type=checkbox]{width:20px;height:20px;accent-color:light-dark(#191917,#ffe14a);flex:none}
+label.f{display:grid;gap:4px;font-weight:600;font-size:15px}
+header{padding:10px max(4vw,16px);border-bottom:1.5px solid var(--line)}
+header b{font:700 20px "Barlow Semi Condensed",sans-serif}
+header select,header input{width:auto!important;max-width:230px}
+.y{background:var(--yel);color:var(--k)}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:36px;align-items:center}
+.hero p{font-size:18px;margin:14px 0 20px;max-width:52ch}
+.drop{border:2.5px dashed var(--k);border-radius:6px;padding:20px}
+.drop.on{background:#fff}
+.paper{background:#fff;box-shadow:10px 10px 0 #19191926;display:block;width:100%;height:auto}
+.y.mini{padding-block:16px}.mini .hero{display:block}.mini .hero>:not(.dz),.mini h1,.mini .lead{display:none}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{display:inline-flex;gap:8px;align-items:center;min-height:44px;padding:6px 14px 6px 10px;border-radius:4px;background:var(--c);color:var(--k);font-weight:600;cursor:pointer}
+.chip:has(:not(:checked)){background:var(--soft);color:var(--mute)}.chip input{accent-color:#191917}
+.set{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:28px}
+.set>div{display:grid;gap:14px;align-content:start}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+#sheets{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:18px;margin:16px 0}
+.sh{display:grid;gap:6px;align-content:start}
+.sh .im{padding:0;border:1.5px solid var(--line);background:#fff;height:140px;display:grid;place-items:center;overflow:hidden;border-radius:2px;color:#191917}
+.sh img{max-width:100%;max-height:137px;display:block}
+.sh label{display:flex;gap:8px;font-weight:600;overflow-wrap:anywhere}
+.sh .rep{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:400}.sh .rep input{width:70px}
+.sh .st{font-size:14px;color:var(--mute)}.st.bad,.bad{color:var(--red)!important}
+.bar{height:10px;background:var(--soft);border-radius:2px;overflow:hidden;margin:12px 0 6px}.bar i{display:block;height:100%;background:var(--yel);width:0;transition:width .3s}
+.tabs{display:flex;gap:4px;border-bottom:2px solid var(--ink);margin:16px 0 14px;overflow-x:auto}
+.tabs button{flex:none;border-color:transparent;border-radius:4px 4px 0 0}.tabs [aria-selected=true]{background:var(--ink);color:var(--bg)}
+table{border-collapse:collapse;width:100%}
+th{font-size:14px;text-align:left;color:var(--mute);font-weight:600;padding:8px 6px;border-bottom:1.5px solid var(--ink)}
+td{padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+.n{text-align:right;font-variant-numeric:tabular-nums}
+td.qty{font-weight:600;font-size:17px;white-space:nowrap}
+tr.g td{border:0;padding:20px 0 6px}tr.g span{background:var(--c);color:var(--k);padding:3px 10px;font:700 18px "Barlow Semi Condensed",sans-serif;border-radius:2px}
+td .d{font-weight:500}td button.d{all:unset;cursor:pointer;font-weight:500;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px}td button.d:focus-visible{outline:3px solid light-dark(#1d62d6,#8dbbff)}
+td small{display:block}
+td input:not([type=checkbox]){padding:4px 6px;min-height:40px;width:78px;text-align:right}
+td input.w{width:100%;text-align:left;font-weight:500}
+tr.off td:not(:first-child){opacity:.5}tr.off .qty{text-decoration:line-through}
+.empty{padding:36px 0;color:var(--mute);max-width:60ch}
+.qs{padding-left:22px;display:grid;gap:10px;max-width:80ch;margin:0}
+#note{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:4px;max-width:min(560px,92vw);z-index:9}
+dialog{border:0;padding:0;background:var(--bg);color:var(--ink)}dialog::backdrop{background:#000a}
+#vw{width:100vw;height:100%;max-width:none;max-height:none}#vw[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+#vw .top,#vw .bot{padding:8px 14px}
+#vw [aria-pressed=true]{background:var(--yel);color:var(--k)}
+#stage{overflow:auto;background:light-dark(#cfcdc3,#0c0c0a)}#board{position:relative;margin:auto;cursor:crosshair}#board canvas,#board svg{position:absolute;inset:0;width:100%;height:100%}#board canvas{background:#fff}
+#mf{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;align-items:end}
+#ask{padding:22px;max-width:420px;width:92vw}#ask form{display:grid;gap:14px}
+footer{background:var(--soft)}footer p{max-width:75ch}
+@media(max-width:860px){.hero,.set{grid-template-columns:minmax(0,1fr)}.hero .paper{order:2}}
+@media(max-width:760px){.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0 3px 7.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7em;margin-inline-start:-7.5em;color:var(--mute);font-size:14px}.stack tr.g td{padding:12px 0 0}.stack tr.g td::before{display:none}.two{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+<header><div class="in row"><b>Drawing takeoff</b><span class="sp"></span>
+<input id="pname" aria-label="Project name" placeholder="Project name" maxlength="80">
+<select id="plist" aria-label="Open a saved project" hidden></select>
+<button id="pnew" class="q">New project</button><button id="pdel" class="q" hidden>Delete</button><small id="saved" role="status"></small></div></header>
+
+<section class="band y" id="hero"><div class="in hero">
+<div class="dz"><h1>Upload drawings, get quantities</h1>
+<p class="lead">Add your CAD files or PDF drawings. The page measures beam plans from CAD, Claude reads the other sheets, and you get the civil, interior, MEP and fabrication quantities, with the dimensions behind each one.</p>
+<div class="drop" id="drop"><div class="row"><button class="go" id="pick">Choose drawings</button><button class="q" id="demo">Try the sample sheet</button></div>
+<div id="dmsg" style="margin-top:8px;font-size:15px">Or drop files here. DWG or DXF is best for beam plans. PDF, PNG and JPG also work.</div></div>
+<input type="file" id="file" accept=".dwg,.dxf,application/pdf,.pdf,image/png,image/jpeg" multiple hidden></div>
+<svg class="paper" id="art" viewBox="8 8 262 200" role="img" aria-label="Sample foundation plan with footings, plinth beams and dimensions highlighted for takeoff"></svg>
+</div></section>
+
+<section class="band" id="setup" hidden><div class="in">
+<h2>Sheets</h2><div id="sheets"></div>
+<div class="set"><div><h3>Work to measure</h3><div class="chips" id="trades"></div>
+<div class="two"><label class="f">Measurement rules<select id="std"><option value="IS 1200 (India)">IS 1200 (India)</option><option value="NRM2 (UK)">NRM2 (UK)</option><option value="POMI (international, Gulf)">POMI (international, Gulf)</option><option value="CESMM4 (civil engineering)">CESMM4 (civil engineering)</option><option value="plain net quantities as drawn">Net as drawn</option></select></label>
+<label class="f">Show quantities in<select id="units"><option value="m">Metric: m, sqm, cum</option><option value="i">Imperial: rft, sqft, cft</option></select></label></div></div>
+<div><label class="f">Things the drawings don't say<textarea id="assume" rows="5" placeholder="Floor height 3.2 m. Excavation 1.5 m deep. Plaster 12 mm inside, 20 mm outside. Steel lap 50d."></textarea></label></div></div>
+<div class="row" style="margin-top:20px"><button class="go" id="run">Get quantities</button><button id="stop" hidden>Stop</button><span id="rmsg" role="status"></span></div>
+<div class="bar" id="bar" hidden><i></i></div>
+</div></section>
+
+<section class="band" id="res" hidden><div class="in">
+<div class="row"><h2>Quantities</h2><span class="sp"></span><button id="undo" class="q" disabled>Undo</button><button id="copy">Copy table</button><button id="xls" class="go">Download Excel</button></div>
+<div class="tabs" role="tablist" id="tabs"></div>
+<div class="row" id="filt"><input id="find" type="search" placeholder="Search items, locations or sheets" aria-label="Search" style="flex:1 1 220px"><select id="ftr" aria-label="Trade" style="flex:0 1 220px"></select><label class="row" id="fcl"><input type="checkbox" id="fchk">Only lines to check</label><button id="addrow">Add line</button></div>
+<div id="out"></div></div></section>
+
+<footer class="band"><div class="in"><h3>Check before you price or order</h3><p style="margin-top:8px">CAD beam plans are measured from the drawn lines on your own computer, net of columns; check the Queries tab for beams that could not be matched. Large PDF sheets are read in many close-ups, which takes several minutes each. Quantities are exact only where the drawing prints the dimension; lengths taken off the plan at scale are marked "Scaled off drawing". Claude can still miscount symbols or misread small text. Lines that were scaled, assumed or are missing a dimension are marked to check. Quantities are net, without wastage. PDF sheets and CAD layer names are sent to Claude for reading and use your own Claude plan. The drawing files are not saved here; the quantities are.</p><p style="margin-top:8px"><small>DWG files are opened with <a href="https://github.com/mlightcad/libredwg-web" style="color:inherit">LibreDWG for the web</a>, free software under GPL-3.0.</small></p></div></footer>
+
+<dialog id="vw" aria-label="Measure on sheet"><div class="top row"><b id="vt"></b><span id="vs"></span><span class="sp"></span><button data-z="-1" aria-label="Zoom out">−</button><button data-z="1" aria-label="Zoom in">+</button><button id="vx">Close</button></div>
+<div id="stage"><div id="board"><canvas></canvas><svg></svg></div></div>
+<div class="bot"><div class="row"><button data-m="cal">Set scale</button><button data-m="len">Length</button><button data-m="area">Area</button><button data-m="cnt">Count</button><button class="q" id="vb">Remove last point</button><button class="q" id="vc">Clear</button><b id="vr" role="status"></b></div>
+<form id="mf" hidden style="margin-top:8px"><label class="f" id="mrl">Real length, m<input id="mreal" inputmode="decimal"></label><label class="f mm">Item<input id="mdesc" maxlength="200"></label><label class="f mm">Trade<select id="mtr"></select></label><label class="f mm" id="mhl">Height or thickness, m<input id="mh" inputmode="decimal" placeholder="Optional"></label><button class="go" id="mgo">Add line</button></form></div></dialog>
+<dialog id="ask"><form method="dialog"><h3 id="aq"></h3><div class="row"><button value="y" class="go" id="ay"></button><button value="">Cancel</button></div></form></dialog>
+<div id="note" role="status" hidden></div>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+<script src="app.js"></script>
+</body></html>
