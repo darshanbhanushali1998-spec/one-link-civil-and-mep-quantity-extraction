@@ -439,10 +439,15 @@ OUTPUT one JSON object per line and nothing else:
 const ERR={not_granted:'Claude was not allowed for this page. Reload and allow it to read drawings.',sampling_disabled:'Claude is not available for this account.',rate_limited:'Your Claude usage limit was reached. Finished sheets are kept. Press Get quantities later to continue.',session_expired:'Sign in to Claude again, then continue.',images_unavailable:'This app cannot send drawing images to Claude. Open the link in a browser on claude.ai.',refused:'Claude declined to read this sheet.',image_rejected:'This sheet image was not accepted.'};
 const STOP=['not_granted','sampling_disabled','rate_limited','session_expired','not_declared','capability_disabled','capability_removed','images_unavailable'];
 const cadMsg=l=>{const a=l.reduce((t,s)=>t+(s.cover?.[0]||0),0),b=l.reduce((t,s)=>t+(s.cover?.[1]||0),0);return`${a} of ${b} beams measured from CAD.${a<b?' The total is not complete. See Queries.':' See Queries for points to confirm.'}`};
+const NOCLAUDE='PDF and image sheets need Claude to read them. Open this link in Chrome, Edge or Safari (not inside WhatsApp), sign in to claude.ai with your own account, then reload the page and add the file again. DWG and DXF beam plans do not need Claude.';
+let waiting=false,sampleReady=Promise.resolve();
 async function run(only){
  if(busy)return;const cads=(only?[only]:S.sheets.filter(s=>s.on&&s.st!=='done')).filter(s=>files[s.id]?.cad),free=cads.filter(s=>files[s.id].cad.kind==='beams');
  if(free.length){mark();for(const s of free){try{await readCad(s)}catch{s.st='fail';s.err='The plan could not be measured.'}}draw();save();$('rmsg').textContent=cadMsg(free);if(only||!S.sheets.some(s=>s.on&&s.st!=='done'&&files[s.id])){$('res').scrollIntoView();return}}
- if(!sample)return say('Claude is not connected on this view. Open the link while signed in to claude.ai, wait a few seconds and try again.',8000);
+ if(!sample){ /* the connection can take several seconds after the page opens */
+  if(waiting)return;waiting=true;$('run').disabled=true;const old=$('rmsg').textContent;$('rmsg').textContent='Connecting to Claude…';
+  await Promise.race([sampleReady,new Promise(r=>setTimeout(r,15e3))]);waiting=false;$('run').disabled=false;
+  if(!sample){$('rmsg').textContent=(free.length?old+' ':'')+NOCLAUDE;return}$('rmsg').textContent=''}
  if(!S.trades.length)return say('Tick at least one kind of work.');
  const list=only?[only]:S.sheets.filter(s=>s.on&&s.st!=='done');
  const ready=list.filter(s=>files[s.id]);
@@ -552,7 +557,7 @@ $('xls').onclick=async()=>{if(!dl)return say('Downloads are not available on thi
 /* ---------- start ---------- */
 sync();draw();
 const use=n=>Promise.resolve(self.claude?.use?.(n)).catch(()=>null);
-use('sample').then(x=>sample=x);use('downloads').then(x=>dl=x);
+sampleReady=use('sample').then(x=>sample=x);use('downloads').then(x=>dl=x);
 const boot=async d=>{const[db,user]=await Promise.all([use('db'),use('user')]);const id=await user?.id?.();if(!db||!id){$('saved').textContent='Not saving on this view';return}
  col=db.collection('data/users/'+id);const docs=await listProjects(),want=d?.pid&&docs.find(x=>x.id===d.pid);if(want&&!S.sheets.length&&!S.rows.length)await openProject(d.pid);else if(S.sheets.length)save()};
 const hot=self.claude?.hot;hot?.snapshot?.(()=>({pid:S.id}));hot?.ready?hot.ready(boot):boot(hot?.data);
