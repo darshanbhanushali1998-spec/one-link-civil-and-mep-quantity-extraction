@@ -88,6 +88,7 @@ footer{background:var(--soft)}footer p{max-width:75ch}
 <p class="lead">Add your CAD files or PDF drawings. The page measures beam plans from CAD, Claude reads the other sheets, and you get the civil, interior, MEP and fabrication quantities, with the dimensions behind each one.</p>
 <div class="drop" id="drop"><div class="row"><button class="go" id="pick">Choose drawings</button><button class="q" id="demo">Try the sample sheet</button></div>
 <div id="dmsg" style="margin-top:8px;font-size:15px">Or drop files here. DWG or DXF is best for beam plans. PDF, PNG and JPG also work, but you must be signed in to claude.ai.</div></div>
+<div id="fnote" role="status" hidden style="margin-top:12px;background:#fff;color:#191917;padding:10px 14px;border-radius:4px;overflow-wrap:anywhere"></div>
 <input type="file" id="file" accept=".dwg,.dxf,application/pdf,.pdf,image/png,image/jpeg" multiple hidden></div>
 <svg class="paper" id="art" viewBox="8 8 262 200" role="img" aria-label="Sample foundation plan with footings, plinth beams and dimensions highlighted for takeoff"></svg>
 </div></section>
