@@ -67,9 +67,9 @@ const lenOf=v=>{let a=0;for(let i=1;i<v.length;i++)a+=dd(v[i-1],v[i]);return a};
 
 /* ---- labels such as PB12-230x450, or a mark with the size on the next line ---- */
 const SZ='(\\d{2,4})\\s*[xX×*]\\s*(\\d{2,4}(?:\\s*/\\s*\\d{2,4})?)',MK='([A-Z]{0,4}B[A-Z]{0,2}\\s?-?\\d+[A-Za-z]?)';
-const L1=new RegExp(`^${MK}\\s*[-–:,=(\\s]*\\s*${SZ}\\s*\\)?(?:\\s*(?:mm|\\(.*\\)))?$`),L2=new RegExp(`^\\(?${SZ}\\s*\\)?$`),L3=new RegExp(`^${MK}$`);
+const L1=new RegExp(`^${MK}\\s*[-–:,=(\\s]*\\s*${SZ}\\s*\\)?(?:\\s*(?:mm|\\(.*\\)))?$`),L2=new RegExp(`^\\(?${SZ}\\s*\\)?$`),L3=new RegExp(`^${MK}\\s*[-–:]?$`);
 function labels(F){
- const out=[],mk=[],sz=[];for(const t of F.texts){if(t.dim)continue;let m;if(m=L1.exec(t.s))out.push({n:m[1].replace(/\s/g,''),b:+m[2],D:m[3].split('/').map(Number),p:t.p,r:t.r,h:t.h});else if(m=L3.exec(t.s))mk.push({n:m[1].replace(/\s/g,''),t});else if(m=L2.exec(t.s))sz.push({b:+m[1],D:m[2].split('/').map(Number),t})}
+ const out=[],mk=[],sz=[];for(const t of F.texts){if(t.dim)continue;let m;const ts=t.s.replace(/^[?\s]+(?=[A-Z]{0,4}B)/,'');if(m=L1.exec(ts))out.push({n:m[1].replace(/\s/g,''),b:+m[2],D:m[3].split('/').map(Number),p:t.p,r:t.r,h:t.h});else if(m=L3.exec(t.s))mk.push({n:m[1].replace(/\s/g,''),t});else if(m=L2.exec(t.s))sz.push({b:+m[1],D:m[2].split('/').map(Number),t})}
  for(const z of sz){let b=null;for(const k of mk){const q=dd(k.t.p,z.t.p);if(!k.used&&Math.abs(Math.sin(k.t.r-z.t.r))<.05&&q<z.t.h*3+Math.min(z.t.w,k.t.w)*.5&&(!b||q<b.q))b={q,k}}if(b){b.k.used=true;out.push({n:b.k.n,b:z.b,D:z.D,p:mid(b.k.t.p,z.t.p),r:z.t.r,h:z.t.h})}}
  return{lab:out.filter(l=>l.b>=75&&l.b<=1500&&Math.max(...l.D)>=100&&Math.max(...l.D)<=3000),marks:mk.map(k=>k.n)}}
 function groups(lab){ /* separate plans that sit apart in the same file */
@@ -79,17 +79,17 @@ function groups(lab){ /* separate plans that sit apart in the same file */
 
 /* ---- outlines ---- */
 function outlines(F,w,box){
- const ok=x=>[...w].find(b=>Math.abs(b-x)<2.5),in_=p=>p[0]>box[0]&&p[1]>box[1]&&p[0]<box[2]&&p[1]<box[3],S=[],C=[],seg=[];
+ const tol=F.tol||2.5,ok=x=>[...w].sort((a,b)=>Math.abs(a-x)-Math.abs(b-x)).find(b=>Math.abs(b-x)<tol),in_=p=>p[0]>box[0]&&p[1]>box[1]&&p[0]<box[2]&&p[1]<box[3],S=[],C=[],seg=[];
  const add=(l,p,q,b)=>{if(dd(p,q)<2*b)return;const m=mid(p,q);if(!S.some(s=>s.l===l&&Math.abs(s.b-b)<1&&dd(mid(s.p,s.q),m)<3&&Math.abs(s.L-dd(p,q))<5))S.push({l,p,q,b,L:dd(p,q)})};
  for(const o of F.polys){if(o.dim||!in_(o.v[0]))continue;const v=o.v,cur=o.k.some(k=>Math.abs(k)>1e-6);
   if(v.length===4&&!cur){const e=[0,1,2,3].map(i=>dd(v[i],v[(i+1)%4])),i=e[0]>=e[1]?0:1,sq=Math.abs(e[i]-e[i+2])<2&&Math.abs(e[(i+1)%4]-e[(i+3)%4])<2,b=ok(e[(i+1)%4]);if(o.c&&sq&&b){add(o.l,mid(v[i],v[(i+3)%4]),mid(v[i+1],v[(i+2)%4]),b);continue}}
   if(!cur)for(let i=0;i<(o.c?v.length:v.length-1);i++)seg.push([o.l,v[i],v[(i+1)%v.length]])}
  for(const o of F.lines)if(!o.dim&&in_(o.a))seg.push([o.l,o.a,o.b]);
  const m=new Map;for(const[l,a,b]of seg){const L=dd(a,b);if(L<100)continue;let t=Math.atan2(b[1]-a[1],b[0]-a[0]);if(t<-1e-4)t+=Math.PI;if(t>Math.PI-1e-3)t=0;if(t<0)t=0;const T=Math.round(t*500)/500,k=l+'\u0001'+T;if(!m.has(k))m.set(k,{l,c:Math.cos(t),s:Math.sin(t),v:[]});const g=m.get(k),pa=a[0]*g.c+a[1]*g.s,pb=b[0]*g.c+b[1]*g.s,o=-a[0]*g.s+a[1]*g.c;g.v.push({o,a:Math.min(pa,pb),b:Math.max(pa,pb)})}
- for(const g of m.values()){g.v.sort((x,y)=>x.o-y.o||x.a-y.a);const r=[];for(let i=0;i<g.v.length;){let j=i;while(j<g.v.length&&g.v[j].o-g.v[i].o<1)j++;const v=g.v.slice(i,j).sort((x,y)=>x.a-y.a);let c={...v[0]};for(const z of v.slice(1)){if(z.a<=c.b+1000)c.b=Math.max(c.b,z.b);else{r.push(c);c={...z}}}r.push(c);i=j}
+ for(const g of m.values()){g.v.sort((x,y)=>x.o-y.o||x.a-y.a);const r=[];for(let i=0;i<g.v.length;){let j=i;while(j<g.v.length&&g.v[j].o-g.v[i].o<(F.tol?F.tol*.6:1))j++;const v=g.v.slice(i,j).sort((x,y)=>x.a-y.a);let c={...v[0]};for(const z of v.slice(1)){if(z.a<=c.b+1000)c.b=Math.max(c.b,z.b);else{r.push(c);c={...z}}}r.push(c);i=j}
   const mx=Math.max(...w)+3;if(r.length>6000)continue;
   for(let i=0;i<r.length;i++)for(let j=i+1;j<r.length&&r[j].o-r[i].o<mx;j++){const b=ok(r[j].o-r[i].o);if(!b)continue;let a=Math.max(r[i].a,r[j].a),z=Math.min(r[i].b,r[j].b);if(z-a<2*b)continue;const a0=Math.min(r[i].a,r[j].a),z0=Math.max(r[i].b,r[j].b);if(a-a0<b+30)a=a0;if(z0-z<b+30)z=z0;const o=(r[i].o+r[j].o)/2,f=t=>[t*g.c-o*g.s,t*g.s+o*g.c];add(g.l,f(a),f(z),b)}}
- const A=F.arcs.filter(o=>!o.dim&&!o.full&&in_(o.p[0]));for(let i=0;i<A.length;i++)for(let j=0;j<A.length;j++){const a=A[i],z=A[j];if(a.l!==z.l||z.r<=a.r||dd(a.c,z.c)>5)continue;const b=ok(z.r-a.r);if(!b)continue;let P=a.p,Q=z.p;if(dd(P[0],Q[0])>b*1.5&&dd(P[0],Q[Q.length-1])<b*1.5)Q=[...Q].reverse();if(dd(P[0],Q[0])>b*1.5||P.length!==Q.length)continue;const cl=P.map((p,k)=>mid(p,Q[k]));C.push({l:a.l,b,cl,L:lenOf(cl),g:[...P,...[...Q].reverse()]})}
+ const A=F.arcs.filter(o=>!o.dim&&!o.full&&in_(o.p[0]));for(let i=0;i<A.length;i++)for(let j=0;j<A.length;j++){const a=A[i],z=A[j];if(a.l!==z.l||z.r<=a.r||dd(a.c,z.c)>Math.max(5,tol*4))continue;const b=ok(z.r-a.r);if(!b)continue;let P=a.p,Q=z.p;if(dd(P[0],Q[0])>b*1.5&&dd(P[0],Q[Q.length-1])<b*1.5)Q=[...Q].reverse();if(dd(P[0],Q[0])>b*1.5)continue;if(P.length!==Q.length||F.tol){const on=o=>{let a=Math.atan2(o.p[0][1]-o.c[1],o.p[0][0]-o.c[0]);const f=p=>{let d=Math.atan2(p[1]-o.c[1],p[0]-o.c[0])-a;while(d<-1e-6)d+=2*Math.PI;return d},m=f(o.p[o.p.length>>1]);let e=f(o.p[o.p.length-1]);if(m>e)e-=2*Math.PI;return Array.from({length:41},(_,i)=>[o.c[0]+o.r*Math.cos(a+e*i/40),o.c[1]+o.r*Math.sin(a+e*i/40)])};if(F.tol){P=on(a);Q=on(z);if(dd(P[0],Q[0])>b*1.5)Q.reverse()}else{const rs=v=>{const L=lenOf(v),o=[];let i=1,s=0;for(let n=0;n<=40;n++){const t=L*n/40;while(i<v.length-1&&s+dd(v[i-1],v[i])<t){s+=dd(v[i-1],v[i]);i++}const d=dd(v[i-1],v[i])||1,u=Math.min(1,(t-s)/d);o.push([v[i-1][0]+(v[i][0]-v[i-1][0])*u,v[i-1][1]+(v[i][1]-v[i-1][1])*u])}return o};P=rs(P);Q=rs(Q)}}const cl=P.map((p,k)=>mid(p,Q[k]));C.push({l:a.l,b,cl,L:lenOf(cl),g:[...P,...[...Q].reverse()]})}
  return{S,C}}
 
 /* ---- measure one plan ---- */
@@ -105,6 +105,7 @@ export function measure(F,lab,Cl){
  /* columns */
  const col=/(^|[^a-z])(col|cols|column|columns|clm)([^a-z]|$)|^col/i,cols=[];const inb=v=>v[0][0]>box[0]&&v[0][0]<box[2]&&v[0][1]>box[1]&&v[0][1]<box[3];
  for(const o of F.polys)if(!o.dim&&col.test(o.l)&&inb(o.v)&&(o.c||o.v.length===4)){const v=bulged(o.v,o.k),a=areaOf(v);if(a>15e3&&a<6e6)cols.push(v)}
+ for(const v of F.solid||[])if(inb(v))cols.push(v);
  for(const o of F.arcs)if(o.full&&!o.dim&&col.test(o.l)&&inb(o.p)&&o.r>75)cols.push(o.p.slice(0,-1));
  const bb=v=>{let r=[1/0,1/0,-1/0,-1/0];for(const p of v){r[0]=Math.min(r[0],p[0]);r[1]=Math.min(r[1],p[1]);r[2]=Math.max(r[2],p[0]);r[3]=Math.max(r[3],p[1])}return r},hit=(a,b)=>a[0]<=b[2]&&b[0]<=a[2]&&a[1]<=b[3]&&b[1]<=a[3];
  const K=100,O=[box[0],box[1]],toC=v=>v.map(p=>({X:Math.round((p[0]-O[0])*K),Y:Math.round((p[1]-O[1])*K)})),ori=p=>{if(Cl.Clipper.Area(p)<0)p.reverse();return p};
@@ -125,11 +126,12 @@ export function measure(F,lab,Cl){
  const cnt=new Map;for(const p of P)cnt.set(p.l.n,(cnt.get(p.l.n)||0)+1);const rep=[];if(P.length>9&&cnt.size>=P.length*.9){const ln=p=>dd(p.g[0],p.g[1]),mx=new Map;for(const p of P)if(p.L&&(!mx.has(p.l.n)||ln(p)>ln(mx.get(p.l.n))))mx.set(p.l.n,p);for(let i=P.length-1;i>=0;i--){const p=P[i];if(cnt.get(p.l.n)>1&&p.L&&mx.get(p.l.n)!==p){rep.push(p.l.n);P.splice(i,1)}}}
  P.sort((a,b)=>Math.max(...b.l.D)-Math.max(...a.l.D)||b.L-a.L);const done=[],cc=CO;
  for(const p of P){const B=bb(p.g),clip=[...cc,...done].filter(x=>hit(x.bb,B)).map(x=>x.c),c=ori(toC(p.g)),r=op(DIF,[c],clip);p.net=ar(r);done.push({c,bb:B})}
- const empty=S.filter(s=>!s.lab.length&&s.L>500).concat(C.filter(c=>!c.lab)),eL=empty.reduce((a,s)=>a+s.L,0)/1000;
+ const empty=S.filter(s=>!s.lab.length&&s.L>500&&ar(op(DIF,[s.c],done.filter(x=>hit(x.bb,s.bb)).map(x=>x.c)))>s.L*s.b*.5).concat(C.filter(c=>!c.lab)),eL=empty.reduce((a,s)=>a+s.L,0)/1000;
  const all=ar(op(DIF,op(UNI,P.map(p=>ori(toC(p.g))),[]),CO.map(c=>c.c))),sum=P.reduce((a,p)=>a+p.net,0);
  const px=n=>n.replace(/\d.*/,'').replace(/-$/,''),pc={};for(const l of lab)pc[px(l.n)]=(pc[px(l.n)]||0)+1;const main=n=>pc[px(n)]>=lab.length*.05;
+ const wide=[];for(const s of S)if(s.seg)for(const p of P)if(p.s===s){const t=loc(s,mid(p.g[0],p.g[2]))[0],h=dd(p.g[0],p.g[1])/2,c=s.seg.filter(g=>g.b-g.a>2000&&Math.abs((g.a+g.b)/2-t)<h);if(c.length>1)wide.push(p.l.n)}
  const got=new Set(P.map(p=>p.l.n)),miss=lost.filter(l=>!got.has(l.n)&&main(l.n));
- return{box,pre:Object.keys(pc).filter(k=>pc[k]>=lab.length*.05),beams:P.map(p=>({n:p.l.n,b:p.l.b,D:p.l.D,L:p.net/p.l.b/1000,x:p.l.p[0],y:p.l.p[1]})).sort((a,b)=>a.n.localeCompare(b.n,undefined,{numeric:true})),miss:miss.map(l=>l.n),labels:P.length+miss.length,odd,moved,rep,cols:cols.length,empty:empty.length,emptyL:eL,check:[sum/1e6,all/1e6],layers:[...keep]}}
+ return{box,pre:Object.keys(pc).filter(k=>pc[k]>=lab.length*.05),beams:P.map(p=>({n:p.l.n,b:p.l.b,D:p.l.D,L:p.net/p.l.b/1000,x:p.l.p[0],y:p.l.p[1]})).sort((a,b)=>a.n.localeCompare(b.n,undefined,{numeric:true})),miss:miss.map(l=>l.n),labels:P.length+miss.length,odd,moved,rep,wide,cols:cols.length,empty:empty.length,emptyL:eL,check:[sum/1e6,all/1e6],layers:[...keep]}}
 
 /* ---- inventory of everything else, for Claude to name ---- */
 function inventory(F){
@@ -144,8 +146,18 @@ function picture(F,box){ /* thin lines for the viewer, relative to the box */
  for(const o of F.lines)push(o.a,o.b);for(const o of F.arcs)for(let i=1;i<o.p.length;i++)push(o.p[i-1],o.p[i]);for(const o of F.polys){const p=bulged(o.v,o.k,o.c);for(let i=1;i<p.length;i++)push(p[i-1],p[i]);if(o.c)push(p[p.length-1],p[0])}
  return{seg:new Float32Array(v),texts:F.texts.filter(t=>t.p[0]>box[0]&&t.p[0]<box[2]&&t.p[1]>box[1]&&t.p[1]<box[3]).map(t=>({s:t.s,x:t.p[0]-box[0],y:box[3]-t.p[1],r:t.r,h:t.h,w:t.w})),w:box[2]-box[0],h:box[3]-box[1]}}
 
-export function analyse(d,Cl){
- const F=flatten(d),{lab,marks}=labels(F);
+/* a PDF page: solid shapes are columns, pens stand in for layers */
+export function analysePdf(shapes,V,Cl,scale){
+ const L0=labels(shapes);if(L0.lab.length<3)return{plans:[],labels:L0.lab.length,scale:null};
+ const sc=scale?{k:scale,n:0,given:true}:V.findScale(shapes);if(!sc)return{plans:[],labels:L0.lab.length,scale:null};
+ const F=V.scaled(shapes,sc.k),K=10,c=new Cl.Clipper,out=new Cl.Paths,N=Cl.PolyFillType.pftNonZero,P=F.fills.map(f=>f.v.map(p=>({X:Math.round(p[0]*K),Y:Math.round(p[1]*K)}))).filter(p=>{const a=Math.abs(Cl.Clipper.Area(p))/K/K;return a>5e3&&a<6e6}).map(p=>Cl.Clipper.Area(p)<0?p.reverse():p);
+ const off=new Cl.ClipperOffset;c.AddPaths(P,Cl.PolyType.ptSubject,true);c.Execute(Cl.ClipType.ctUnion,out,N,N);
+ F.tol=Math.max(3,sc.k*.06);
+ F.solid=out.filter(p=>{const a=Math.abs(Cl.Clipper.Area(p))/K/K;return a>15e3&&a<6e6}).map(p=>p.map(q=>[q.X/K,q.Y/K]));
+ const r=analyse(null,Cl,F);r.scale=sc;r.labels=L0.lab.length;return r}
+
+export function analyse(d,Cl,F0){
+ const F=F0||flatten(d),{lab,marks}=labels(F);
  /* no unit in the file: choose the one that fits the written beam sizes */
  let plans=groups(lab).filter(g=>g.length>=3).map(g=>measure(F,g,Cl)).filter(p=>p.beams.length>=3);
  plans.sort((a,b)=>b.beams.length-a.beams.length);
@@ -157,6 +169,7 @@ export function analyse(d,Cl){
 
 if(typeof WorkerGlobalScope!=='undefined'&&self instanceof WorkerGlobalScope)self.onmessage=async({data})=>{const say=t=>postMessage({t});try{
  await import('./lib/clipper.js');let d;
+ if(data.pdf){say('Reading the drawn lines…');const V=await import('./pdfvec.js'),sh=V.toShapes(data.pdf,data.items),r=analysePdf(sh,V,self.ClipperLib,data.scale);postMessage({ok:{plans:r.plans.map(({pic,...p})=>p),scale:r.scale,labels:r.labels,texts:sh.texts.map(t=>({s:t.s,x:t.p[0],y:data.pdf.h-t.p[1]}))}});return}
  const head=new TextDecoder('latin1').decode(new Uint8Array(data.file,0,22));
  if(/^AC10/.test(head)){say('Loading the DWG reader…');const[{LibreDwg,createModule}]=await Promise.all([import('./lib/dist/libredwg-web.js')]);const m=await createModule({wasmBinary:data.wasm});const L=LibreDwg.createByWasmInstance(m);say('Reading the DWG…');const p=L.dwg_read_data(data.file,0);if(!p)throw Error('dwg');const db=L.convert(p);d=fromDwg(db)}
  else if(/^AutoCAD Binary/.test(head))throw Error('binary');

@@ -8,7 +8,7 @@ const TR={
  plumbing:{n:'Plumbing and fire',c:'#93d5ff',p:'water supply, soil, waste, vent and rain water pipes by material and diameter; fittings and valves; sanitary fixtures and accessories; floor traps, chambers, manholes; tanks and pumps; sprinklers, hydrants, hose reels, extinguishers and fire pipework'},
  hvac:{n:'HVAC',c:'#b9ec84',p:'equipment by capacity; sheet metal ducts by gauge in m2 of surface (2 x (W+H) x length); duct insulation; grilles, diffusers and dampers; refrigerant, chilled water and drain pipes with insulation; fans; supports'},
  fab:{n:'Mechanical fabrication',c:'#d0b8ff',p:'steel sections by profile in kg (length x kg/m); plates in kg (length x width x thickness-in-mm x 7.85, so the factor is thickness x 7.85 kg/m2); base plates, gussets and stiffeners; bolts, nuts and anchors by size; weld length by size; gratings, chequered plate, handrails, tanks, piping spools, flanges; surface preparation and painting area'}};
-const HOW={read:'Read from sheet',counted:'Counted',scaled:'Scaled off drawing',assumed:'Assumed',measured:'Measured by you',manual:'Added by you',cad:'Measured from CAD'};
+const HOW={read:'Read from sheet',counted:'Counted',scaled:'Scaled off drawing',assumed:'Assumed',measured:'Measured by you',manual:'Added by you',cad:'Measured from the drawn lines'};
 const U={nos:'nos',m:'m',m2:'sqm',m3:'cum',kg:'kg',t:'tonne',set:'set',ls:'lump sum'};
 const IMP={m:['rft',3.280839895],m2:['sqft',10.763910417],m3:['cft',35.314666721]};
 const fresh=()=>({id:'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),name:'',seq:1,rows:[],rates:{},sheets:[],facts:[],queries:[],trades:Object.keys(TR),std:'IS 1200 (India)',units:'m',assume:''});
@@ -90,6 +90,8 @@ function pdfSource(page){
  return{w:v1.width*mm,h:v1.height*mm,real:true,
   async part(x,y,w,h,d){const c=mk(w*d,h*d),g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);await page.render({canvasContext:g,viewport:page.getViewport({scale:d*mm,offsetX:-x*d,offsetY:-y*d})}).promise;return c},
   async render(d){const vp=page.getViewport({scale:d*mm}),c=mk(vp.width,vp.height),g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);await page.render({canvasContext:g,viewport:vp}).promise;page.cleanup();return c},
+  page,
+  async items(){const t=await page.getTextContent(),out=[];for(const i of t.items){if(!i.str?.trim())continue;const T=pdfjsLib.Util.transform(v1.transform,i.transform),h=Math.hypot(T[2],T[3])*mm*.72,w=i.width*mm,a=Math.atan2(-T[1],T[0]),x=T[4]*mm+w/2*Math.cos(a)-h/2*Math.sin(a),y=T[5]*mm-w/2*Math.sin(a)-h/2*Math.cos(a);out.push({s:i.str.trim(),x,y,r:a,h,w})}return out},
   async text(){const t=await page.getTextContent(),out=[];
    for(const i of t.items){if(!i.str?.trim())continue;const[x,y]=v1.convertToViewportPoint(i.transform[4],i.transform[5]);const p={x:x*mm,y:y*mm,s:i.str.trim(),e:(x+i.width)*mm},l=out[out.length-1];
     if(l&&Math.abs(l.y-p.y)<.6&&p.x>=l.x&&p.x-l.e<1.5){l.s+=(p.x-l.e>.3?' ':'')+p.s;l.e=p.e}else out.push(p)}
@@ -111,10 +113,18 @@ function cadSource(p){ /* drawn at a scale that fits a sheet; sizes stay true */
   g.fillStyle='#12407a';g.textAlign='center';g.textBaseline='middle';for(const t of p.texts){const f=t.h*z;if(f<2.5)continue;g.save();g.translate(t.x*z,t.y*z);g.rotate(-t.r);g.font=`${f*1.3}px Barlow,sans-serif`;g.fillText(t.s,0,0,Math.max(t.w*z*1.25,f));g.restore()}return c};
  return{w,h,k,real:true,part,render:d=>part(0,0,w,h,d),text:async()=>p.texts.map(t=>({x:t.x/k,y:t.y/k,s:t.s}))}}
 const NOTE={};const fileNote=(n,t)=>{if(t)NOTE[n]=t;else delete NOTE[n];$('fnote').innerHTML=Object.entries(NOTE).map(([k,v])=>`<p><b>${esc(k)}</b>: ${esc(v)}</p>`).join('');$('fnote').hidden=!Object.keys(NOTE).length};
+const inWorker=(m,tr)=>new Promise((ok,no)=>{const w=new Worker('cad.js',{type:'module'}),end=(g,v)=>{clearTimeout(t);w.terminate();g(v)},t=setTimeout(()=>end(no,Error('slow')),3e5);w.onmessage=({data:d})=>d.t?$('dmsg').textContent=d.t:d.ok?end(ok,d.ok):end(no,Error(d.err));w.onerror=()=>end(no,Error('library'));w.postMessage(m,tr)});
+/* a PDF made from CAD still holds its lines: measure those, and read plotted letters exactly */
+async function readLines(s){const f=files[s.id];if(!f.page||self.__noVec)return;
+ try{const V=await import('./pdfvec.js'),pdf=await V.extract(f.page,pdfjsLib.OPS);if(pdf.strokes.length<20)return;const items=await f.items(),r=await inWorker({pdf,items,scale:s.cal?s.scale:null});
+  const good=r.texts.filter(t=>!/\?/.test(t.s));if(!items.length&&good.length>40)f.words=good;
+  const p=r.plans.filter(p=>!p.copy).sort((a,b)=>b.beams.length-a.beams.length)[0];if(p){f.vec=p;s.scale=r.scale.k;s.cover=null;s.why=`${p.beams.length} beams found. Lengths come from the drawn lines${r.scale.n?`, scale from ${r.scale.n} printed dimensions that agree`:', scale as written on the sheet. Check one dimension with Measure'}.`}
+  else if(r.labels>2&&!r.scale)s.why='Beam labels were found but no scale. Press Measure, then Set scale on a printed dimension.'
+ }catch(e){console.warn('lines not read',e)}}
 async function openCad(f){
  fileNote(f.name);
  const file=await f.arrayBuffer(),dwg=/^AC10/.test(new TextDecoder('latin1').decode(new Uint8Array(file,0,Math.min(6,file.byteLength)))),bin=dwg?await cadBytes():null;
- const r=await new Promise((ok,no)=>{const w=new Worker('cad.js',{type:'module'}),end=(g,v)=>{clearTimeout(t);w.terminate();g(v)},t=setTimeout(()=>end(no,Error('slow')),3e5);w.onmessage=({data:d})=>d.t?$('dmsg').textContent=d.t:d.ok?end(ok,d.ok):end(no,Error(d.err));w.onerror=()=>end(no,Error('library'));w.postMessage({file,wasm:bin},[file])});
+ const r=await inWorker({file,wasm:bin},[file]);
  if(!r.plans.length)fileNote(f.name,'The file opened, but no beam plan was found. The page looks for labels with a mark and size, such as PB12-230x450, beside the beam lines. Check that linked drawings (xrefs) are bound and the plan is in model space. Get quantities will list lengths, areas and counts by layer instead.');
  const big=r.plans[0]?.beams.length||0,used={};
  for(const p of r.plans){const pr=p.pre.slice(0,3).join(', '),base=`${f.name}, ${pr} beam plan`,i=used[base]=(used[base]||0)+1,had=S.sheets.length;const src=cadSource(p.pic);src.cad={kind:'beams',p};const s=await addSheet(i>1?`${base} ${i}`:base,src);
@@ -136,7 +146,8 @@ function cadBeams(s,p){
  if(p.moved)Q(`${p.moved} labels sit beside a short beam and were given to the nearest beam without a label. Check their marks.`);
  if(p.rep.length)Q(`These marks appear again in a section or detail and were counted once: ${few(p.rep)}.`);
  for(const[t,m]of p.dims.slice(0,20))Q(`A dimension is typed as ${t} but the drawing measures ${m} mm. Ask which is right. The drawn size was used.`);
- Q('Beam reinforcement is not measured from CAD here. Add the bar schedule as a PDF sheet, or enter it by hand.');
+ if(p.wide?.length)Q(`These labels cover two spans, so a neighbouring label may not have been read: ${few(p.wide)}. The total is right if both beams have the same size.`);
+ if(files[s.id]?.cad)Q('Beam reinforcement is not measured from CAD here. Add the bar schedule as a PDF sheet, or enter it by hand.');
  s.cover=[p.beams.length,p.labels];return{got,q}}
 function cadPlain(s,inv){ /* no Claude: the measured figures under the layer and symbol names in the file */
  const skip=/dim|text|grid|axis|hatch|title|border|defpoint|viewport|vport|xclip|leader|notes?$/i,b={trade:S.trades[0]||'civil',ask:1},got=[];
@@ -180,7 +191,7 @@ async function take(list){
    if(/pdf$/i.test(f.type)||/\.pdf$/i.test(f.name)){
     $('dmsg').textContent=`Opening ${f.name}…`;
     const lib=await pdfjs(),doc=await lib.getDocument({data:await f.arrayBuffer(),isEvalSupported:false}).promise;
-    for(let p=1;p<=doc.numPages;p++){$('dmsg').textContent=`Opening ${f.name}, page ${p} of ${doc.numPages}`;await addSheet(doc.numPages>1?`${f.name}, page ${p}`:f.name,pdfSource(await doc.getPage(p)))}
+    for(let p=1;p<=doc.numPages;p++){$('dmsg').textContent=`Opening ${f.name}, page ${p} of ${doc.numPages}`;const s=await addSheet(doc.numPages>1?`${f.name}, page ${p}`:f.name,pdfSource(await doc.getPage(p)));await readLines(s);drawSheets()}
    }else if(/\.(dwg|dxf)$/i.test(f.name)){$('dmsg').textContent=`Opening ${f.name}…`;await openCad(f)
    }else if(/^image\/(png|jpeg)$/.test(f.type))await addSheet(f.name,imgSource(await loadImg(URL.createObjectURL(f))));
    else{say(`${f.name} is not a DWG, DXF, PDF, PNG or JPG. Export it to one of these and add it again.`);continue}
@@ -200,7 +211,7 @@ function sampleSvg(hi){
  for(const x of X)o+=`<rect x="${x-2.3}" y="50" width="4.6" height="100" fill="${hi?'#93d5ff':'#fff'}"/>`;
  X.forEach((x,i)=>{o+=ln(x,24,x,178,.2,'stroke-dasharray="6 1.5 1 1.5"')+`<circle cx="${x}" cy="19" r="5"/>`+t(x,20.8,i+1,5,'middle')});
  Y.forEach((y,i)=>{o+=ln(27,y,240,y,.2,'stroke-dasharray="6 1.5 1 1.5"')+`<circle cx="22" cy="${y}" r="5"/>`+t(22,y+1.8,'AB'[i],5,'middle')});
- for(const x of X)for(const y of Y)o+=`<rect x="${x-15}" y="${y-15}" width="30" height="30" fill="${hi?'#ffe14a':'#fff'}" fill-opacity="${hi?.85:1}" stroke-width=".6"/><rect x="${x-3}" y="${y-4.5}" width="6" height="9" fill="#191917"/>`+t(x-13,y+11.5,'F1')+t(x+5,y-9,'C1');
+ for(const x of X)for(const y of Y)o+=`<rect x="${x-15}" y="${y-15}" width="30" height="30" fill="${hi?'#ff6a3d':'#fff'}" fill-opacity="${hi?.85:1}" stroke-width=".6"/><rect x="${x-3}" y="${y-4.5}" width="6" height="9" fill="#191917"/>`+t(x-13,y+11.5,'F1')+t(x+5,y-9,'C1');
  const dim=(a,b,y,s)=>ln(a,y,b,y,.25)+ln(a-1.5,y+1.5,a+1.5,y-1.5,.5)+ln(b-1.5,y+1.5,b+1.5,y-1.5,.5)+t((a+b)/2,y-1.6,s,5,'middle');
  o+=dim(60,140,187,'4000')+dim(140,220,187,'4000')+`<g transform="rotate(-90 40 100)">${dim(-10,90,100,'5000')}</g>`+t(100,46.5,'PB1 230x450',4.5,'middle')+t(180,146.5,'PB1 230x450',4.5,'middle')+t(60,201,'FOUNDATION AND PLINTH BEAM PLAN  1:50',6);
  o+=t(278,24,'SCHEDULE OF FOOTINGS',5)+['MARK','L x B','DEPTH','BARS BOTH WAYS'].map((s,i)=>t([278,296,322,344][i],33,s,3.8)).join('')+['F1','1500 x 1500','400','12 dia @ 150 c/c'].map((s,i)=>t([278,294,324,344][i],41,s,4.2)).join('')+`<path d="M275 27H410M275 35.5H410M275 44H410" stroke-width=".3"/>`;
@@ -208,7 +219,7 @@ function sampleSvg(hi){
  ['NOTES','1. ALL DIMENSIONS IN MM.','2. CONCRETE M25. PCC M10, 75 THK, 100 PROJECTION.','3. STEEL Fe500. COVER TO FOOTING 50.','4. EXCAVATION WORKING SPACE 300 ALL ROUND.','5. COLUMN BARS 8 NOS 16 DIA. TIES 8 DIA @ 150.','6. PLINTH BEAM 4 NOS 16 DIA. STIRRUPS 8 DIA @ 150.','7. PLINTH TOP +0.450.'].forEach((s,i)=>o+=t(278,146+i*8,s,i?4:5));
  o+=`<path d="M8 8h404v281H8zM8 262h404M210 262v27M320 262v27" stroke-width=".6"/>`+t(14,278,'SAMPLE HOUSE',7)+t(216,278,'FOUNDATION PLAN',6)+t(326,274,'DRG NO  S-101',5)+t(326,283,'SCALE  1:50 @ A3',5);
  return `<g fill="none" stroke="#191917" stroke-width=".35">${o}</g>`.replace(/<text /g,'<text fill="#191917" stroke="none" font-family="Arial,sans-serif" ')}
-$('art').innerHTML=sampleSvg(true);
+$('art').innerHTML=sampleSvg(true).replaceAll('#191917','#fff');
 $('demo').onclick=async()=>{const u='data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 297" width="3360" height="2376"><rect width="420" height="297" fill="#fff"/>${sampleSvg(false)}</svg>`);
  const s=await addSheet('Sample S-101',imgSource(await loadImg(u),420,true));s.scale=50;if(!S.name){S.name='Sample house';$('pname').value=S.name}draw();save();$('setup').scrollIntoView()};
 
@@ -229,7 +240,7 @@ async function pictures(f,max){
 const PART={}; /* sheets interrupted part-way in this visit */
 const READS={}; /* sheet id -> {sched,note,dim,obj} */
 const TW=165,TH=118,TD=8.2;
-const needsPieces=f=>{const n=(lim?.images?.maxCount||1)-1;return f.w*f.h>7e4&&Math.sqrt(12e5*Math.max(1,n)/(f.w*f.h*1.17))<6.2};
+const needsPieces=f=>{if(f.words)return false;const n=(lim?.images?.maxCount||1)-1;return f.w*f.h>7e4&&Math.sqrt(12e5*Math.max(1,n)/(f.w*f.h*1.17))<6.2};
 async function* pieces(f,seen){
  const nx=Math.ceil((f.w-15)/(TW-15)),ny=Math.ceil((f.h-15)/(TH-15)),sx=nx>1?(f.w-TW)/(nx-1):0,sy=ny>1?(f.h-TH)/(ny-1):0;
  for(let j=0;j<ny;j++){const y=j*sy;
@@ -399,13 +410,13 @@ async function readSheet(s,sig){
  if(lim?.images&&needsPieces(f))await closeUps(s,f,sig);
  s.v=2;drawSheets();
  const pic=lim?.images?await pictures(f,lim.images.maxCount):{out:[],cap:['No images available'],d:0};
- const items=await f.text().catch(()=>[]);let text=''; if(READS[s.id]&&items.length>1500)items.length=0; for(const i of items){const l=`${Math.round(i.x)},${Math.round(i.y)} ${i.s}\n`;if(text.length+l.length>9e4){text+='(more text left out)';break}text+=l}
+ const items=f.words?[...f.words]:await f.text().catch(()=>[]);let text=f.vec?`(The page has already measured concrete and side formwork for ${f.vec.beams.length} beams on this plan, total ${f.vec.beams.reduce((a,b)=>a+b.L,0).toFixed(1)} m net length. Do not list beam concrete or beam formwork again.)\n`:''; if(READS[s.id]&&items.length>1500)items.length=0; for(const i of items){const l=`${Math.round(i.x)},${Math.round(i.y)} ${i.s}\n`;if(text.length+l.length>9e4){text+='(more text left out)';break}text+=l}
  if(!pic.out.length&&!text)throw{code:'images_unavailable'};
  s.weak=!READS[s.id]&&!text&&pic.d<3.6;s.fit=READS[s.id]?.fit||null;s.short=false;
- const old=S.rows.filter(r=>r.sid===s.id&&r.how!=='measured'&&r.how!=='manual');const got=[],facts=[],qs=[];let ended=false,first=true;
+ const old=S.rows.filter(r=>r.sid===s.id&&r.how!=='measured'&&r.how!=='manual'&&r.how!=='cad');const got=[],facts=[],qs=[];let ended=false,first=true;
  const eat=o=>{
   if(o.t==='sheet'){s.no=String(o.no||'').slice(0,40);s.title=String(o.title||'').slice(0,100);if(!s.scale&&num(o.scale)>0)s.scale=num(o.scale);if(num(o.typical)>1&&s.rep===1)s.rep=Math.round(num(o.typical))}
-  else if(o.t==='row'){const r=clean(o,s);if(r){sums(r,o,s);got.push(r);s.n=got.length;clearTimeout(readSheet.t);readSheet.t=setTimeout(drawSheets,250)}}
+  else if(o.t==='row'){const r=clean(o,s);if(r&&f.vec&&r.trade==='civil'&&r.unit!=='kg'&&/beam/i.test(r.desc)&&/rcc|concrete|formwork|shutter/i.test(r.sec+' '+r.desc)&&!/pcc|lean|bed/i.test(r.desc))return;if(r){sums(r,o,s);got.push(r);s.n=got.length;clearTimeout(readSheet.t);readSheet.t=setTimeout(drawSheets,250)}}
   else if(o.t==='fact'&&o.text)facts.push({sid:s.id,text:String(o.text).slice(0,300)});
   else if(o.t==='query'&&o.text)qs.push({sid:s.id,text:String(o.text).slice(0,400)});
   else if(o.t==='end')ended=true};
@@ -414,8 +425,8 @@ async function readSheet(s,sig){
   const r=await lines(prompt(s,f,pic.cap,text,done),{images:pic.out.length?pic.out:undefined,modelTier:'complex',signal:sig,cache:false},eat);
   if(!r.truncated)break;if(k===2)s.short=true}
  const gone=new Set(old.map(r=>r.id));
- S.rows=S.rows.filter(r=>!gone.has(r.id)).concat(got);S.facts=S.facts.filter(x=>x.sid!==s.id).concat(facts);S.queries=S.queries.filter(x=>x.sid!==s.id).concat(qs);
- s.n=got.length;s.st='done'}
+ S.rows=S.rows.filter(r=>!gone.has(r.id)).concat(got);S.facts=S.facts.filter(x=>x.sid!==s.id).concat(facts);S.queries=S.queries.filter(x=>x.sid!==s.id||x.cad).concat(qs);
+ s.n=S.rows.filter(r=>r.sid===s.id).length;s.st='done'}
 async function crossCheck(sig){
  const nm=i=>{const s=S.sheets.find(x=>x.id===i);return s?.no||s?.name||'manual'};
  const act=S.rows.filter(r=>!r.off&&r.how!=='cad');let groups=[act];const ser=g=>g.map(r=>JSON.stringify([r.id,nm(r.sid),r.trade,r.sec,r.desc,r.unit,r.nos,r.l,r.b,r.d,r.f,r.loc,r.how])).join('\n');
@@ -446,12 +457,14 @@ OUTPUT one JSON object per line and nothing else:
  return ch}
 const ERR={not_granted:'Claude was not allowed for this page. Reload and allow it to read drawings.',sampling_disabled:'Claude is not available for this account.',rate_limited:'Your Claude usage limit was reached. Finished sheets are kept. Press Get quantities later to continue.',session_expired:'Sign in to Claude again, then continue.',images_unavailable:'This app cannot send drawing images to Claude. Open the link in a browser on claude.ai.',refused:'Claude declined to read this sheet.',image_rejected:'This sheet image was not accepted.'};
 const STOP=['not_granted','sampling_disabled','rate_limited','session_expired','not_declared','capability_disabled','capability_removed','images_unavailable'];
-const cadMsg=l=>{const a=l.reduce((t,s)=>t+(s.cover?.[0]||0),0),b=l.reduce((t,s)=>t+(s.cover?.[1]||0),0);return`${a} of ${b} beams measured from CAD.${a<b?' The total is not complete. See Queries.':' See Queries for points to confirm.'}`};
+const cadMsg=l=>{const a=l.reduce((t,s)=>t+(s.cover?.[0]||0),0),b=l.reduce((t,s)=>t+(s.cover?.[1]||0),0);return`${a} of ${b} beams measured from the drawn lines.${a<b?' The total is not complete. See Queries.':' See Queries for points to confirm.'}`};
 const NOCLAUDE='The ticked PDF or image sheets were not read, because this view is not connected to Claude. Open this link in Chrome, Edge or Safari (not inside WhatsApp), sign in to claude.ai with your own account, then reload the page and add the file again. DWG and DXF beam plans do not need Claude.';
 let waiting=false,sampleReady=Promise.resolve();
 async function run(only){
- if(busy)return;const cads=(only?[only]:S.sheets.filter(s=>s.on&&s.st!=='done')).filter(s=>files[s.id]?.cad),free=cads.filter(s=>files[s.id].cad.kind==='beams');
- if(free.length){mark();for(const s of free){try{await readCad(s)}catch{s.st='fail';s.err='The plan could not be measured.'}}draw();save();$('rmsg').textContent=cadMsg(free);if(only||!S.sheets.some(s=>s.on&&s.st!=='done'&&files[s.id])){$('res').scrollIntoView();return}}
+ if(busy)return;const cads=(only?[only]:S.sheets.filter(s=>s.on&&s.st!=='done')).filter(s=>files[s.id]?.cad),free=cads.filter(s=>files[s.id].cad.kind==='beams'),vec=(only?[only]:S.sheets.filter(s=>s.on&&s.st!=='done')).filter(s=>files[s.id]?.vec);
+ if(vec.length){if(!free.length)mark();for(const s of vec){const{got,q}=cadBeams(s,files[s.id].vec);S.rows=S.rows.filter(r=>r.sid!==s.id||r.how!=='cad').concat(got);S.queries=S.queries.filter(x=>x.sid!==s.id||!x.cad).concat(q.map(x=>({...x,cad:1})));s.n=S.rows.filter(r=>r.sid===s.id).length;if(!sample)await Promise.race([sampleReady,new Promise(r=>setTimeout(r,3e3))]);if(!sample)s.st='done'}draw();save();free.push(...vec)}
+ if(free.some(s=>files[s.id].cad)){mark();for(const s of free.filter(s=>files[s.id].cad)){try{await readCad(s)}catch{s.st='fail';s.err='The plan could not be measured.'}}draw();save()}
+ if(free.length){$('rmsg').textContent=cadMsg(free);if(only&&(files[only.id].cad||!sample)||!S.sheets.some(s=>s.on&&s.st!=='done'&&files[s.id])){$('res').scrollIntoView();return}}
  if(!sample){ /* the connection can take several seconds after the page opens */
   if(waiting)return;waiting=true;$('run').disabled=true;const old=$('rmsg').textContent;$('rmsg').textContent='Connecting to Claude…';
   await Promise.race([sampleReady,new Promise(r=>setTimeout(r,15e3))]);waiting=false;$('run').disabled=false;
@@ -503,12 +516,17 @@ const ord=(a,b)=>Object.keys(TR).indexOf(a.trade)-Object.keys(TR).indexOf(b.trad
 function boq(all){const m=new Map;for(const r of S.rows){if(r.off||!(all||hit(r)))continue;const k=key(r);let g=m.get(k);if(!g)m.set(k,g={k,...r,q:0,c:0,n:0});g.q+=base(r);g.n++;if(issue(r))g.c++}return[...m.values()].sort(ord)}
 const head=(r,p,n)=>!p||p.trade!==r.trade||p.sec!==r.sec?`<tr class="g" style="--c:${TR[r.trade].c}"><td colspan="${n}"><span>${esc(TR[r.trade].n)}: ${esc(r.sec)}</span></td></tr>`:'';
 const total=b=>b.reduce((a,g)=>a+g.q*(S.rates[g.k]||0),0);
+function sum(){
+ const B=boq(true),G=(f,u)=>B.filter(g=>(g.unit===u||u==='kg'&&g.unit==='t')&&f(g)).reduce((a,g)=>a+g.q*(g.unit==='t'?1000:1),0),civ=g=>g.trade==='civil',lean=g=>/pcc|lean|plain cement/i.test(g.sec+g.desc);
+ const K=[['Reinforced concrete',G(g=>civ(g)&&/rcc|reinforced|concrete/i.test(g.sec+g.desc)&&!lean(g)&&!/block|brick|demol|dispos/i.test(g.sec+g.desc),'m3'),'m3'],['PCC',G(g=>civ(g)&&lean(g),'m3'),'m3'],['Formwork',G(g=>civ(g)&&/formwork|shutter/i.test(g.sec+g.desc),'m2'),'m2'],['Reinforcement',G(g=>civ(g)&&/reinf|rebar|tmt|steel bar/i.test(g.sec+g.desc),'kg'),'kg'],['Fabricated steel',G(g=>g.trade==='fab','kg'),'kg']].filter(k=>k[1]>0);
+ $('sum').hidden=!K.length;$('sum').innerHTML=K.map(([n,q,u])=>`<div><p>${n}</p><b>${fmt(q*conv(u),u==='kg'?0:2)} <span>${esc(uname(u))}</span></b></div>`).join('');}
 function drawRes(){
  const chk=S.rows.filter(r=>!r.off&&issue(r)).length;
  $('tabs').innerHTML=[['boq','Bill of quantities'],['mb',`Measurements (${S.rows.length})`],['qs',`Queries (${S.queries.length})`]].map(([k,n])=>`<button role="tab" id="tab-${k}" aria-selected="${tab===k}" data-t="${k}">${n}</button>`).join('');
+ sum();
  $('filt').hidden=tab==='qs';$('fcl').hidden=$('addrow').hidden=tab!=='mb';
  if(tab==='boq'){const b=boq();
-  $('out').innerHTML=b.length?`<table class="stack"><thead><tr><th>Item</th><th>Unit</th><th class="n">Quantity</th><th class="n">Rate</th><th class="n">Amount</th></tr></thead><tbody>${b.map((g,i)=>head(g,b[i-1],5)+`<tr data-k="${esc(g.k)}"><td><button class="d">${esc(g.desc)}</button>${g.c?`<small class="bad">${g.c} of ${g.n} lines to check</small>`:''}</td><td>${esc(uname(g.unit))}</td><td class="n qty">${fmt(g.q*conv(g.unit))}</td><td class="n"><input inputmode="decimal" id="rate-${i}" aria-label="Rate for ${esc(g.desc)}" value="${S.rates[g.k]?+(S.rates[g.k]/conv(g.unit)).toFixed(4):''}"></td><td class="n am">${S.rates[g.k]?fmt(g.q*S.rates[g.k]):''}</td></tr>`).join('')}</tbody></table><p class="n" style="padding:16px 6px"><b id="tot"></b></p>`:`<p class="empty">No quantities match. Clear the search or choose another trade.</p>`;tot()}
+  $('out').innerHTML=b.length?`<table class="stack boq"><thead><tr><th>Item</th><th>Unit</th><th class="n">Quantity</th><th class="n">Rate</th><th class="n">Amount</th></tr></thead><tbody>${b.map((g,i)=>head(g,b[i-1],5)+`<tr data-k="${esc(g.k)}"><td><button class="d">${esc(g.desc)}</button>${g.c?`<small class="bad">${g.c} of ${g.n} lines to check</small>`:''}</td><td>${esc(uname(g.unit))}</td><td class="n qty">${fmt(g.q*conv(g.unit))}</td><td class="n"><input inputmode="decimal" id="rate-${i}" aria-label="Rate for ${esc(g.desc)}" value="${S.rates[g.k]?+(S.rates[g.k]/conv(g.unit)).toFixed(4):''}"></td><td class="n am">${S.rates[g.k]?fmt(g.q*S.rates[g.k]):''}</td></tr>`).join('')}</tbody></table><p class="n" style="padding:16px 6px"><b id="tot"></b></p>`:`<p class="empty">No quantities match. Clear the search or choose another trade.</p>`;tot()}
  else if(tab==='mb'){const a=S.rows.filter(r=>hit(r)&&(!$('fchk').checked||(!r.off&&issue(r)))).sort(ord),v=a.slice(0,shown);
   $('out').innerHTML=v.length?`<table class="stack"><thead><tr><th>Use</th><th>Item and location</th><th class="n">Nos</th><th class="n">L, m</th><th class="n">B, m</th><th class="n">H, m</th><th class="n">Factor</th><th class="n">Quantity</th></tr></thead><tbody>${v.map((r,i)=>head(r,v[i-1],8)+`<tr data-r="${r.id}" class="${r.off?'off':''}"><td><input type="checkbox" data-f="off" aria-label="Include" ${r.off?'':'checked'}></td><td><input class="w" data-f="desc" aria-label="Item" value="${esc(r.desc)}"><small>${esc([snm(r),r.loc,HOW[r.how],r.basis,r.tail].filter(Boolean).join('. '))}</small>${r.note?`<small>${esc(r.note)}</small>`:''}<small class="bad is">${esc(issue(r))}</small></td>${['nos','l','b','d','f'].map(k=>`<td class="n"><input inputmode="decimal" data-f="${k}" aria-label="${k}" value="${r[k]===null?'':+r[k].toFixed(4)}"></td>`).join('')}<td class="n qty">${fmt(qty(r))} ${esc(uname(r.unit))}</td></tr>`).join('')}</tbody></table>${a.length>shown?`<button id="more" style="margin-top:14px">Show ${Math.min(150,a.length-shown)} more of ${a.length}</button>`:''}`:`<p class="empty">${$('fchk').checked?'Nothing left to check here.':'No measurements match.'}</p>`}
  else $('out').innerHTML=S.queries.length?`<ol class="qs">${S.queries.map(q=>`<li>${esc(q.text)}<br><small>${esc(q.sid==='x'?'Cross-check':snm({sid:q.sid}))}</small></li>`).join('')}</ol>`:'<p class="empty">No open queries. Missing dimensions and conflicts between sheets appear here.</p>'}
@@ -525,7 +543,7 @@ $('out').onclick=e=>{if(e.target.id==='more'){shown+=150;drawRes()}const k=e.tar
 $('out').onchange=e=>{const tr=e.target.closest('tr');if(!tr)return;
  if(tr.dataset.k){mark();const g=boq().find(x=>x.k===tr.dataset.k),v=num(e.target.value);if(v>0)S.rates[g.k]=v*conv(g.unit);else delete S.rates[g.k];tr.querySelector('.am').textContent=v>0?fmt(g.q*S.rates[g.k]):'';tot()}
  else{const r=S.rows.find(x=>x.id===+tr.dataset.r),f=e.target.dataset.f;mark();if(f==='off'){r.off=!e.target.checked;tr.classList.toggle('off',r.off)}else if(f==='desc'){const rate=S.rates[key(r)];r.desc=e.target.value.trim()||r.desc;if(rate&&!S.rates[key(r)])S.rates[key(r)]=rate}else{const t=e.target.value.trim(),v=num(t);if(t&&v===null){undo.pop();$('undo').disabled=!undo.length;e.target.value=r[f]??'';return say('Enter a number, for example 3.25.')}r[f]=v;if(f==='l'&&r.lm){delete r.lm;r.tail='Length entered by you.';r.how='manual'}if(r.how==='assumed'||r.how==='scaled'){r.how='manual';r.basis=(r.basis+' Corrected by you.').trim()}}
-  tr.querySelector('.qty').textContent=`${fmt(qty(r))} ${uname(r.unit)}`;tr.querySelector('.is').textContent=issue(r)}
+  tr.querySelector('.qty').textContent=`${fmt(qty(r))} ${uname(r.unit)}`;tr.querySelector('.is').textContent=issue(r);sum()}
  save()};
 $('addrow').onclick=()=>{mark();const t=$('ftr').value||S.trades[0]||'civil';S.rows.push({id:S.seq++,sid:'',trade:t,sec:'Added lines',desc:'New item',unit:'nos',nos:1,l:null,b:null,d:null,f:null,loc:'',how:'manual',basis:'',off:false});$('find').value='';$('fchk').checked=false;shown=1e4;drawRes();const i=[...$('out').querySelectorAll('[data-r]')].find(x=>+x.dataset.r===S.seq-1)?.querySelector('.w');i?.focus();i?.select();save();say('Counted item added. To add a length or area, use Measure on a sheet.')};
 
@@ -536,7 +554,7 @@ const size=()=>{const b=$('board').style;b.width=V.f.w*V.fit*V.z+'px';b.height=V
 const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
 const mval=()=>{const p=V.p,k=(ratio(V.s)||0)/1000;if(V.m==='cnt')return p.length;if(V.m==='area'){let a=0;p.forEach((q,i)=>{const n=p[(i+1)%p.length];a+=q[0]*n[1]-n[0]*q[1]});return Math.abs(a)/2*k*k}let l=0;for(let i=1;i<p.length;i++)l+=dist(p[i-1],p[i]);return V.m==='cal'?l:l*k};
 function mdraw(){const{f,p,m}=V,r=3.2/(V.fit*V.z)*1.4,pt=p.map(q=>q.join()).join(' ');$('board').querySelector('svg').setAttribute('viewBox',`0 0 ${f.w} ${f.h}`);
- $('board').querySelector('svg').innerHTML=(m==='cnt'?'':`<poly${m==='area'?'gon':'line'} points="${pt}" fill="${m==='area'?'#ffe14a88':'none'}" stroke="#c62a1c" stroke-width="${r*.7}"/>`)+p.map(q=>`<circle cx="${q[0]}" cy="${q[1]}" r="${m==='cnt'?r*1.8:r}" fill="#c62a1c" fill-opacity="${m==='cnt'?.6:1}"/>`).join('');
+ $('board').querySelector('svg').innerHTML=(m==='cnt'?'':`<poly${m==='area'?'gon':'line'} points="${pt}" fill="${m==='area'?'#1648b855':'none'}" stroke="#c62a1c" stroke-width="${r*.7}"/>`)+p.map(q=>`<circle cx="${q[0]}" cy="${q[1]}" r="${m==='cnt'?r*1.8:r}" fill="#c62a1c" fill-opacity="${m==='cnt'?.6:1}"/>`).join('');
  const need=m==='cal'?2:m==='len'?2:m==='area'?3:1,ok=p.length>=need,v=mval();$('vs').textContent=ratio(V.s)?`Scale 1:${+(+ratio(V.s)).toFixed(1)}`:'No scale set';
  $('vr').textContent=m==='cal'?(ok?'Enter the real length between the two points.':'Click both ends of a printed dimension.'):ok?(m==='cnt'?`${v} counted`:`${fmt(v*conv(m==='len'?'m':'m2'))} ${uname(m==='len'?'m':'m2')}`):{len:'Click along the run.',area:'Click each corner.',cnt:'Click each item.'}[m];
  $('mf').hidden=!ok;$('mrl').hidden=m!=='cal';for(const x of document.querySelectorAll('.mm'))x.hidden=m==='cal';$('mhl').hidden=m==='cal'||m==='cnt';$('mgo').textContent=m==='cal'?'Save scale':'Add line'}
@@ -554,7 +572,7 @@ $('mf').onsubmit=e=>{e.preventDefault();
 const safe=s=>/^[=+\-@\t]/.test(s)?"'"+s:s;
 $('copy').onclick=async()=>{const t=[['Trade','Section','Item','Unit','Quantity','Rate','Amount'],...boq(true).map(g=>[TR[g.trade].n,g.sec,g.desc,uname(g.unit),+(g.q*conv(g.unit)).toFixed(3),S.rates[g.k]?+(S.rates[g.k]/conv(g.unit)).toFixed(4):'',S.rates[g.k]?+(g.q*S.rates[g.k]).toFixed(2):''])].map(r=>r.map((c,i)=>typeof c==='number'?c:safe(String(c).replace(/[\t\n]/g,' '))).join('\t')).join('\n');try{await navigator.clipboard.writeText(t);say('Copied. Paste it into Excel or Sheets.')}catch{say('The browser blocked copying.')}};
 async function workbook(){await load('exceljs/4.4.0/exceljs.min.js');const w=new ExcelJS.Workbook,b=boq(true),rows=[...S.rows].sort(ord);
- const mk=(n,c)=>{const s=w.addWorksheet(n,{views:[{state:'frozen',ySplit:1}],pageSetup:{orientation:'landscape',fitToPage:true,fitToWidth:1,fitToHeight:0}});s.columns=c.map(([header,width])=>({header,width}));const h=s.getRow(1);h.font={bold:true};h.eachCell(x=>{x.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFFFE14A'}}});return s};
+ const mk=(n,c)=>{const s=w.addWorksheet(n,{views:[{state:'frozen',ySplit:1}],pageSetup:{orientation:'landscape',fitToPage:true,fitToWidth:1,fitToHeight:0}});s.columns=c.map(([header,width])=>({header,width}));const h=s.getRow(1);h.font={bold:true};h.eachCell(x=>{x.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFD6E2FB'}}});return s};
  const a=mk('BOQ',[['No',6],['Trade',24],['Section',20],['Item',60],['Unit',10],['Quantity',14],['Rate',12],['Amount',16],['Lines to check',14]]),m=mk('Measurements',[['Item no',9],['Trade',24],['Item',50],['Sheet',18],['Location',30],['Floors',8],['Nos',9],['L, m',10],['B, m',10],['H, m',10],['Factor',10],['Use (1/0)',9],['Quantity',14],['Unit',10],['Source',18],['Basis',45],['To check',28]]);
  const no=new Map(b.map((g,i)=>[g.k,i+1])),end=rows.length+1;
  b.forEach((g,i)=>{const r=i+2,c=conv(g.unit),rt=S.rates[g.k]?S.rates[g.k]/c:null;const x=a.addRow([i+1,TR[g.trade].n,g.sec,g.desc,uname(g.unit),{formula:`SUMIFS(Measurements!$M$2:$M$${end},Measurements!$A$2:$A$${end},A${r},Measurements!$L$2:$L$${end},1)`,result:g.q*c},rt,{formula:`F${r}*G${r}`,result:g.q*(S.rates[g.k]||0)},g.c||null]);x.getCell(6).numFmt=x.getCell(7).numFmt=x.getCell(8).numFmt='#,##0.00';x.getCell(4).alignment={wrapText:true,vertical:'top'}});

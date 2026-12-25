@@ -3,10 +3,11 @@
 A web page that measures quantities from construction drawings. It runs as a claude.ai artifact.
 
 - **DWG and DXF:** beam plans are measured from the drawn lines, net of columns. Gives beam concrete and side formwork. Other layers and symbols can be listed, with Claude naming the items.
-- **PDF, PNG and JPG:** Claude reads each sheet and lists civil, interior, MEP and fabrication quantities. Large sheets can miss items.
+- **PDF exported from CAD:** beam plans are measured from the lines inside the PDF, with the scale taken from the printed dimensions. Text is read from the PDF, or from letters drawn as lines.
+- **Everything else, scans and photos:** Claude reads each sheet and lists civil, interior, MEP and fabrication quantities. Large sheets can miss items.
 - Results can be edited, measured on the sheet, and downloaded as Excel.
 
-Slabs, PCC and steel are not measured from CAD yet. MEP and interior CAD drawings have not been tested on a real project. Check every quantity before pricing or ordering.
+Slabs, PCC and steel are not measured from drawn lines yet. MEP and interior CAD drawings have not been tested on a real project. Check every quantity before pricing or ordering.
 
 ## Files
 
@@ -14,6 +15,7 @@ Slabs, PCC and steel are not measured from CAD yet. MEP and interior CAD drawing
 |---|---|
 | `index.html`, `app.js` | The page |
 | `cad.js` | Reads DWG and DXF and measures beams |
+| `pdfvec.js` | Gets lines, letters and scale out of a CAD-made PDF |
 | `lib/` | DWG reader (LibreDWG for the web, GPL-3.0, changed; see `lib/README.txt`) and Clipper |
 | `tests/` | Tests with made-up drawings and simulated Claude replies |
 
