@@ -1,17 +1,17 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Drawing quantity takeoff</title>
-<meta name="claude:search" content="A construction quantity takeoff tool. A person uploads DWG, DXF or PDF drawings, the page measures beam plans from the drawn lines in CAD files and CAD-made PDFs, Claude reads the other sheets, and the page makes a measurement sheet with bar bending schedules for footings, columns and beams, and lists quantities for civil, interior, electrical, plumbing, fire, HVAC and mechanical fabrication work, with every measurement editable. It has an on-sheet measuring tool, rates, saved projects and Excel export. White page with a blueprint-blue opening and a summary of the main totals. Also called a BOQ generator, bill of quantities or estimating tool.">
+<meta name="claude:search" content="A construction quantity takeoff tool. A person uploads DWG, DXF or PDF drawings, the page measures beam plans from the drawn lines in CAD files and CAD-made PDFs, Claude reads the other sheets, and the page makes a measurement sheet with bar bending schedules for footings, columns and beams, and lists quantities for civil, interior, electrical, plumbing, fire, HVAC and mechanical fabrication work, with every measurement editable. It has an on-sheet measuring tool, rates, saved projects and Excel export. White page with a black opening, a large steel-grey readout of the main totals and a table by item. Also called a BOQ generator, bill of quantities or estimating tool.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..112,400..800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fff,#0e1626);--ink:light-dark(#10192e,#eef2fb);--mute:light-dark(#535d75,#a9b4cc);--line:light-dark(#d5dbe7,#2f3b55);--soft:light-dark(#eef2f9,#18233a);--blue:light-dark(#1648b8,#1a4bb5);--link:light-dark(#1648b8,#9dbcff);--red:light-dark(#b8321a,#ff9179);--hot:#ff6a3d}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#16191c);--ink:light-dark(#14171a,#f1f3f4);--mute:light-dark(#535b62,#a7b0b7);--line:light-dark(#cfd5da,#3a4147);--soft:light-dark(#e9edf0,#22272b);--panel:light-dark(#d5dbe0,#2b3237);--blue:light-dark(#14171a,#f1f3f4);--on:light-dark(#fff,#14171a);--link:light-dark(#14171a,#f1f3f4);--red:light-dark(#c4210f,#ff8d7c);--hot:#e8251a}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,"Segoe UI",Helvetica,Arial,sans-serif;overflow-x:clip}
-h1,h2,h3{line-height:1.1;margin:0;text-wrap:balance;font-stretch:112%;letter-spacing:-.01em}
-h1{font-size:clamp(34px,4.6vw,52px);font-weight:750;line-height:1.04}h2{font-size:30px;font-weight:700}h3{font-size:19px;font-weight:700}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,"Segoe UI",Helvetica,Arial,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.1;margin:0;text-wrap:balance;font-family:'Inter Tight',Inter,'Segoe UI',sans-serif;letter-spacing:-.015em}
+h1{font-size:clamp(34px,4.6vw,52px);font-weight:700;line-height:1.04}h2{font-size:30px;font-weight:700}h3{font-size:19px;font-weight:700}
 p{margin:0}small{font-size:14px;color:var(--mute)}a{color:var(--link)}
 .band{padding:clamp(28px,4vw,48px) max(4vw,16px)}.in{max-width:1240px;margin:auto}
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
@@ -20,26 +20,26 @@ button,select,input,textarea{font:inherit;color:inherit}label.f>*{font-weight:40
 button{min-height:44px;padding:8px 18px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);font-weight:600;cursor:pointer}
 button:hover:enabled{border-color:var(--link)}
 button:disabled{opacity:.45;cursor:default}
-button.go{background:var(--blue);color:#fff;border-color:var(--blue)}button.go:hover:enabled{filter:brightness(1.12)}
-button.q{border-color:transparent;background:none;color:var(--link);padding:8px 10px}button.q:hover:enabled{text-decoration:underline;text-underline-offset:3px}
+button.go{background:var(--blue);color:var(--on);border-color:var(--blue)}button.go:hover:enabled{opacity:.86}
+button.q{border-color:transparent;background:none;color:var(--link);text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:4px;padding:8px 10px}button.q:hover:enabled{text-decoration:underline;text-underline-offset:3px}
 :focus-visible{outline:3px solid var(--hot);outline-offset:2px}
 select,input:not([type=checkbox],[type=file]),textarea{min-height:44px;padding:8px 12px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);width:100%}
-input[type=checkbox]{width:20px;height:20px;accent-color:light-dark(#1648b8,#9dbcff);flex:none}
+input[type=checkbox]{width:20px;height:20px;accent-color:light-dark(#14171a,#f1f3f4);flex:none}
 label.f{display:grid;gap:6px;font-weight:600;font-size:15px;align-content:start}
 header{padding:10px max(4vw,16px);border-bottom:1px solid var(--line)}
-header b{font-size:19px;font-weight:750;font-stretch:112%}
+header b{font-size:19px;font-weight:750}
 header select,header input{width:auto!important;max-width:230px}
-.y{background:var(--blue);color:#fff;overflow:clip}
+.y{background:#16191c;color:#fff;overflow:clip;border-bottom:1px solid var(--line)}
 .y a,.y button.q{color:#fff;text-decoration:underline;text-underline-offset:3px}
-.y button.go{background:#fff;color:#10192e;border-color:#fff}
+.y button.go{background:#d41f14;color:#fff;border-color:#d41f14}
 .hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:clamp(24px,4vw,56px);align-items:center}
 .hero .lead{font-size:18px;margin:16px 0 24px;max-width:46ch}
 .drop{border:1.5px dashed #ffffffa6;border-radius:12px;padding:20px;background:#ffffff14}
 .drop.on{background:#ffffff40;border-style:solid}
 #dmsg{margin-top:10px;font-size:15px}
-#fnote{margin-top:14px;background:#fff;color:#10192e;padding:12px 16px;border-radius:8px;overflow-wrap:anywhere}
+#fnote{margin-top:14px;background:#fff;color:#14171a;padding:12px 16px;border-radius:8px;overflow-wrap:anywhere}
 .paper{display:block;width:118%;max-width:none;height:auto;margin-block:-20px}
-.y.mini{padding-block:14px}.mini .hero{display:block}.mini .hero>:not(.dz),.mini h1,.mini .lead{display:none}
+.y.mini{padding-block:14px}.mini .hero{display:block}.mini #ldb{margin-top:10px}.mini .hero>:not(.dz),.mini h1,.mini .lead{display:none}
 .mini .drop{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;padding:10px 14px}.mini #dmsg{margin:0;flex:1 1 260px}.mini #demo{display:none}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chip{display:inline-flex;gap:9px;align-items:center;min-height:44px;padding:6px 14px 6px 12px;border-radius:8px;border:1.5px solid var(--link);font-weight:600;font-size:15px;cursor:pointer}
@@ -47,10 +47,10 @@ header select,header input{width:auto!important;max-width:230px}
 .set{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:32px;border-top:1px solid var(--line);padding-top:26px}
 .set>div{display:grid;gap:14px;align-content:start}
 .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
-#sheets{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr));gap:16px;margin:18px 0 28px}
-.sh{display:grid;grid-template-columns:minmax(110px,190px) minmax(0,1fr);gap:4px 18px;align-content:start;background:var(--soft);border-radius:12px;padding:14px}
+#sheets{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,370px),1fr));gap:0 32px;margin:14px 0 28px;border-top:1px solid var(--line)}
+.sh{display:grid;grid-template-columns:92px minmax(0,1fr);gap:2px 14px;align-content:start;padding:12px 0;border-bottom:1px solid var(--line)}
 .sh>*{grid-column:2}
-.sh .im{grid-column:1;grid-row:1/9;align-self:start;padding:0;border:1px solid var(--line);background:#fff;aspect-ratio:4/3;width:100%;display:grid;place-items:center;overflow:hidden;color:#10192e}
+.sh .im{grid-column:1;grid-row:1/9;align-self:start;min-height:0;padding:0;border:1px solid var(--line);border-radius:4px;background:#fff;aspect-ratio:4/3;width:100%;display:grid;place-items:center;overflow:hidden;color:#14171a;font-size:13px}
 .sh img{max-width:100%;max-height:100%;display:block}
 .sh label{display:flex;gap:10px;font-weight:600;overflow-wrap:anywhere;line-height:1.35}
 .sh .rep{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:400}.sh .rep input{width:70px}
@@ -58,8 +58,8 @@ header select,header input{width:auto!important;max-width:230px}
 .sh .row{gap:2px;margin-left:-10px}
 .bar{height:8px;background:var(--soft);border-radius:4px;overflow:hidden;margin:14px 0 6px}.bar i{display:block;height:100%;background:var(--hot);width:0;transition:width .3s}
 #res,#ms{border-top:1px solid var(--line)}
-#sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:20px 32px;background:var(--blue);color:#fff;border-radius:12px;padding:22px 26px;margin:20px 0 6px}
-#sum b{display:block;font-size:clamp(30px,3.4vw,42px);line-height:1.1;font-weight:700;font-variant-numeric:tabular-nums}#sum b span{font-size:18px;font-weight:600}#sum p{font-size:15px}#sum small{color:#fff}
+#sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:20px 32px;background:var(--panel);border-radius:12px;padding:22px 26px;margin:20px 0 6px}
+#sum b{display:block;font-size:clamp(30px,3.4vw,42px);line-height:1.1;font-weight:700;font-variant-numeric:tabular-nums}#sum b span{font-size:18px;font-weight:600}#sum p{font-size:15px}#sum small{color:inherit}
 .tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin:18px 0 16px;overflow-x:auto}
 .tabs button{flex:none;border:0;border-bottom:3px solid transparent;border-radius:0;background:none;color:var(--mute);padding-inline:12px}.tabs [aria-selected=true]{color:var(--ink);border-color:var(--hot)}
 #out{overflow-x:auto}
@@ -68,7 +68,7 @@ th{font-size:14px;text-align:left;color:var(--mute);font-weight:600;padding:12px
 td{padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
 .n{text-align:right;font-variant-numeric:tabular-nums}
 td.qty{font-weight:700;font-size:17px;white-space:nowrap}
-tr.g td{padding:26px 8px 8px;border-bottom:2px solid var(--link)}tr.g span{font-weight:700;font-size:18px;font-stretch:112%}
+tr.g td{padding:26px 8px 8px;border-bottom:2px solid var(--link)}tr.g span{font-weight:700;font-size:18px}
 td .d{font-weight:500}td button.d{all:unset;cursor:pointer;font-weight:500}td button.d:hover{color:var(--link);text-decoration:underline;text-underline-offset:3px}td button.d:focus-visible{outline:3px solid var(--hot)}
 tr[data-k]:hover{background:var(--soft)}
 td small{display:block}
@@ -81,7 +81,7 @@ tr.off td:not(:first-child){opacity:.5}tr.off .qty{text-decoration:line-through}
 dialog{border:0;padding:0;background:var(--bg);color:var(--ink)}dialog::backdrop{background:#000a}
 #vw{width:100vw;height:100%;max-width:none;max-height:none}#vw[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto}
 #vw .top,#vw .bot{padding:8px 14px}
-#vw [aria-pressed=true]{background:var(--blue);color:#fff;border-color:var(--blue)}
+#vw [aria-pressed=true]{background:var(--blue);color:var(--on);border-color:var(--blue)}
 #stage{overflow:auto;background:light-dark(#c9d0dd,#070b14)}#board{position:relative;margin:auto;cursor:crosshair}#board canvas,#board svg{position:absolute;inset:0;width:100%;height:100%}#board canvas{background:#fff}
 #mf{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;align-items:end}
 #ask{padding:24px;max-width:420px;width:92vw;border-radius:12px}#ask form{display:grid;gap:16px}
@@ -90,7 +90,23 @@ footer{background:var(--soft)}
 @media(max-width:860px){.hero,.set,.know{grid-template-columns:minmax(0,1fr)}.hero .paper{order:2;margin-block:0 -90px}}
 @media(max-width:760px){#out{overflow:visible}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0 3px 7.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7em;margin-inline-start:-7.5em;color:var(--mute);font-size:14px}.stack tr.g td{padding:12px 0 0;border:0}.stack tr.g td::before{display:none}.stack td.am:empty{display:none}.two{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:760px){.boq tr[data-k]{grid-template-columns:auto auto 1fr;gap:4px 8px;align-items:center}.boq tr[data-k] td{padding:0}.boq tr[data-k] td::before{display:none}.boq td:first-child{grid-column:1/-1}.boq .qty{order:1;font-size:19px}.boq td:nth-child(2){order:2}.boq td:nth-child(4){order:3;text-align:right}.boq td:nth-child(4)::before{display:inline!important;float:none!important;margin:0 8px 0 0!important;width:auto!important}.boq .am{order:4;grid-column:1/-1}.boq .am::before{display:inline!important;float:none!important;margin:0 8px 0 0!important}}
-@media(max-width:560px){header .sp{display:none}header b{width:100%}.sh{grid-template-columns:minmax(0,1fr)}.sh>*,.sh .im{grid-column:1;grid-row:auto}.sh .im{aspect-ratio:16/9}#run{width:100%}}
+@media(max-width:560px){header .sp{display:none}header b{width:100%}#run,#msx{width:100%}}
+#ms{padding-block:clamp(20px,3vw,36px)}
+.mg{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:clamp(20px,3vw,40px);align-items:stretch}
+.rd{background:var(--panel);border-radius:12px;padding:clamp(18px,2.4vw,30px);display:flex;flex-direction:column;gap:18px}
+.rd .big b{display:block;font:600 clamp(52px,6.4vw,84px)/.95 'Inter Tight',Inter,sans-serif;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.rd .big b span,.rd dd span{font-size:17px;font-weight:600;letter-spacing:0}
+.rd dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:14px;margin:0;border-top:1px solid light-dark(#a9b3bb,#4a535a);padding-top:14px}.rd dt{font-size:14px}.rd dd{margin:0;font:600 24px/1.15 'Inter Tight',Inter,sans-serif;font-variant-numeric:tabular-nums}
+.rd button{margin-top:auto}
+.mx td,.mx th{padding:10px 6px}.mx th.n{text-align:right}.mx tbody th{color:var(--ink);font-weight:500;font-size:16px}.mx td{white-space:nowrap}.mx td i{font-style:normal;color:var(--mute)}.mx tfoot :is(td,th){font-weight:700;color:var(--ink);border-top:2px solid var(--ink);border-bottom:0;font-size:16px}
+.mx button.d{all:unset;cursor:pointer;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:4px}.mx button.d:hover{text-decoration-color:currentColor}.mx button.d:focus-visible{outline:3px solid var(--hot)}
+.need{color:var(--red);font-weight:600}
+.hts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:14px 20px;align-items:end;margin:24px 0}.hts.miss{border:2px solid var(--hot);border-radius:12px;padding:16px}.hts>p{grid-column:1/-1;font-weight:600}
+#msqd{border-block:1px solid var(--line)}summary{cursor:pointer;min-height:52px;display:flex;align-items:center;gap:10px;font-weight:600;font-size:17px}summary::before{content:'+';font-weight:500;font-size:24px;width:18px}details[open]>summary::before{content:'\2212'}#msq{padding:0 0 18px 46px;margin:0;display:grid;gap:10px;max-width:85ch}
+#pv{margin-top:26px}#pv .row{margin-bottom:12px}#pv select{width:auto;max-width:100%;flex:0 1 380px}
+#pvt{overflow:auto;max-height:70vh;border:1px solid var(--line);border-radius:8px}#pvt table{font-size:14px;width:max-content;min-width:100%}#pvt td,#pvt th{padding:6px 10px;border-right:1px solid var(--line);max-width:300px;font-variant-numeric:tabular-nums}#pvt thead th{position:sticky;top:0;background:var(--soft);color:var(--ink);font-size:13px;vertical-align:bottom;max-width:130px}#pvt tr.s td{font-weight:700;background:var(--soft)}
+@media(max-width:860px){.mg{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:560px){.mx td,.mx th{padding:9px 3px;font-size:13.5px!important}.mx td i{display:none}.rd dl{grid-template-columns:repeat(3,minmax(0,1fr))}.rd dd{font-size:20px}.rd dd span{display:block;font-size:14px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style></head><body>
 <header><div class="in row"><b>Drawing takeoff</b><span class="sp"></span>
@@ -100,32 +116,34 @@ footer{background:var(--soft)}
 
 <section class="band y" id="hero"><div class="in hero">
 <div class="dz"><h1>Upload drawings, get quantities</h1>
-<p class="lead">Civil, interior, MEP and fabrication quantities in one bill. Beam plans are measured from the drawn lines. Claude reads the rest.</p>
+<p class="lead">Add all structural drawings of one building together. You get a grid-wise measurement sheet with bar bending schedules. Interior, MEP and fabrication sheets are read by Claude.</p>
 <div class="drop" id="drop"><div class="row"><button class="go" id="pick">Choose drawings</button><button class="q" id="demo">Try the sample sheet</button></div>
 <div id="dmsg">Or drop files here: DWG, DXF, PDF, PNG or JPG. Use the DWG, or a PDF exported from CAD, for the best accuracy.</div></div>
-<div id="fnote" role="status" hidden></div>
+<div id="ldb" hidden style="margin-top:14px"><b id="ldt" role="status"></b><div class="bar" style="background:#ffffff33"><i></i></div></div><div id="fnote" role="status" hidden></div>
 <input type="file" id="file" accept=".dwg,.dxf,application/pdf,.pdf,image/png,image/jpeg" multiple hidden></div>
 <svg class="paper" id="art" viewBox="8 8 262 200" role="img" aria-label="Sample foundation plan with footings, plinth beams and dimensions highlighted for takeoff"></svg>
 </div></section>
 
+<section class="band" id="ms" hidden><div class="in">
+<div class="mg"><div class="rd"><h2 id="msh">Measurement sheet</h2><div class="big" id="msb"></div><dl id="msd"></dl><button id="msx" class="go">Download Excel with BBS</button></div>
+<div><div id="mst"></div><p id="msi" role="status" style="margin-top:14px;color:var(--mute);font-size:15px"></p></div></div>
+<div class="hts" id="hts"><p id="htm" hidden>Column heights are not on the plan. Enter them to get column quantities.</p>
+<label class="f">Building name<input id="mbn" maxlength="60" placeholder="Block 1"></label>
+<div id="mhs" style="display:contents"><label class="f">Footing bottom to plinth top, m<input id="mh1" inputmode="decimal" placeholder="e.g. 3.0"></label><label class="f">Plinth top to column top, m<input id="mh2" inputmode="decimal" placeholder="e.g. 3.0"></label></div>
+<label class="f" id="mhwl" hidden>Masonry height, plinth beam top to roof beam bottom, m<input id="mhw" inputmode="decimal" placeholder="e.g. 3.0"></label></div>
+<details id="msqd"><summary id="msqs">Points to confirm</summary><ul id="msq"></ul></details>
+<div id="pv"><div class="row"><h3 style="flex:1 1 220px">See the measurement, line by line</h3><select id="pvs" aria-label="Measurement tab"></select></div><div id="pvt" tabindex="0" role="region" aria-label="Measurement lines"></div></div>
+</div></section>
+
 <section class="band" id="setup" hidden><div class="in">
-<h2>Sheets</h2><div id="sheets"></div>
-<div class="set"><div><h3>Work to measure</h3><div class="chips" id="trades"></div>
+<h2 id="shh">Drawings</h2><div id="sheets"></div>
+<div class="set"><p id="clm" hidden style="grid-column:1/-1;max-width:75ch">Your structural sheets are already measured above. For slabs, interior, MEP or fabrication, tick those sheets and let Claude read them. Check what Claude reads before pricing.</p><div><h3>Work to measure</h3><div class="chips" id="trades"></div>
 <div class="two"><label class="f">Measurement rules<select id="std"><option value="IS 1200 (India)">IS 1200 (India)</option><option value="NRM2 (UK)">NRM2 (UK)</option><option value="POMI (international, Gulf)">POMI (international, Gulf)</option><option value="CESMM4 (civil engineering)">CESMM4 (civil engineering)</option><option value="plain net quantities as drawn">Net as drawn</option></select></label>
 <label class="f">Show quantities in<select id="units"><option value="m">Metric: m, sqm, cum</option><option value="i">Imperial: rft, sqft, cft</option></select></label></div></div>
 <div><label class="f">Things the drawings don't say<textarea id="assume" rows="5" placeholder="Floor height 3.2 m. Excavation 1.5 m deep. Plaster 12 mm inside, 20 mm outside. Steel lap 50d."></textarea></label></div></div>
 <div class="row" style="margin-top:20px"><button class="go" id="run">Get quantities</button><button id="stop" hidden>Stop</button><span id="rmsg" role="status"></span></div>
 <div class="bar" id="bar" hidden><i></i></div>
 </div></section>
-
-<section class="band" id="ms" hidden><div class="in">
-<div class="row"><h2>Measurement sheet with BBS</h2><span class="sp"></span><button id="msx" class="go">Download measurement sheet</button></div>
-<p id="msi" role="status" style="margin:10px 0 18px;max-width:75ch"></p>
-<div class="set" style="border:0;padding:0"><div><div id="mst"></div></div>
-<div><label class="f">Building name<input id="mbn" maxlength="60" placeholder="Block 1"></label>
-<div id="mhs" class="two"><label class="f">Footing bottom to plinth top, m<input id="mh1" inputmode="decimal" placeholder="e.g. 3.0"></label><label class="f">Plinth top to column top, m<input id="mh2" inputmode="decimal" placeholder="e.g. 3.0"></label></div>
-<label class="f" id="mhwl" hidden>Masonry height, plinth beam top to roof beam bottom, m<input id="mhw" inputmode="decimal" placeholder="e.g. 3.0"></label>
-<div><h3>Points to confirm</h3><ul id="msq" style="padding-left:20px;margin:8px 0 0;display:grid;gap:8px"></ul></div></div></div></div></section>
 
 <section class="band" id="res" hidden><div class="in">
 <div class="row"><h2>Quantities</h2><span class="sp"></span><button id="undo" class="q" disabled>Undo</button><button id="copy">Copy table</button><button id="xls" class="go">Download Excel</button></div>
