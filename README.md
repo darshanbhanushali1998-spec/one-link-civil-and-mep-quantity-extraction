@@ -7,7 +7,7 @@ A web page that measures quantities from construction drawings. It runs as a cla
 - **Everything else, scans and photos:** Claude reads each sheet and lists civil, interior, MEP and fabrication quantities. Large sheets can miss items.
 - Results can be edited, measured on the sheet, and downloaded as Excel.
 
-The measurement sheet covers PCC, concrete, shuttering and bar bending schedules for footings, columns and beams, when the drawing has schedules and layouts with marks. Column heights are entered on the page. Slabs, basement, lintels, masonry, excavation and waterproofing are not in it yet. MEP and interior CAD drawings have not been tested on a real project. Check every quantity before pricing or ordering.
+The measurement sheet covers PCC, concrete, shuttering and bar bending schedules for footings, columns and beams, when the drawing has schedules and layouts with marks. Column heights are entered on the page. Block walls, door and window deductions and lintels come from a CAD-made PDF of the floor plan, when walls have a fill colour and openings have their size written. Slabs, basement, excavation and waterproofing are not in it yet. MEP and interior CAD drawings have not been tested on a real project. Check every quantity before pricing or ordering.
 
 ## Files
 
@@ -15,6 +15,7 @@ The measurement sheet covers PCC, concrete, shuttering and bar bending schedules
 |---|---|
 | `index.html`, `app.js` | The page |
 | `cad.js` | Reads DWG and DXF and measures beams |
+| `wall.js` | Measures block walls and matches doors and windows to them |
 | `sheet.js` | Reads schedules and layouts and writes the measurement sheet with BBS |
 | `pdfvec.js` | Gets lines, letters and scale out of a CAD-made PDF |
 | `lib/` | DWG reader (LibreDWG for the web, GPL-3.0, changed; see `lib/README.txt`) and Clipper |

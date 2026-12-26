@@ -118,20 +118,20 @@ const inWorker=(m,tr)=>new Promise((ok,no)=>{const w=new Worker('cad.js',{type:'
 async function readLines(s){const f=files[s.id];if(!f.page||self.__noVec)return;
  try{const V=await import('./pdfvec.js'),pdf=await V.extract(f.page,pdfjsLib.OPS);if(pdf.strokes.length<20)return;const items=await f.items(),r=await inWorker({pdf,items,scale:s.cal?s.scale:null});
   const good=r.texts.filter(t=>!/\?/.test(t.s));if(!items.length&&good.length>40)f.words=good;
-  if(r.str){PARTS[s.id]=r.str;setTimeout(msDraw)}
+  if(r.str){if(r.str.walls)r.str.walls.name=s.title||s.name;PARTS[s.id]=r.str;setTimeout(msDraw)}
   const p=r.plans.filter(p=>!p.copy).sort((a,b)=>b.beams.length-a.beams.length)[0];if(p){f.vec=p;s.scale=r.scale.k;s.cover=null;s.why=`${p.beams.length} beams found. Lengths come from the drawn lines${r.scale.n?`, scale from ${r.scale.n} printed dimensions that agree`:', scale as written on the sheet. Check one dimension with Measure'}.`}
   else if(r.labels>2&&!r.scale)s.why='Beam labels were found but no scale. Press Measure, then Set scale on a printed dimension.'
  }catch(e){console.warn('lines not read',e)}}
 /* measurement sheet with BBS, from schedules and layouts in every drawing added */
 const PARTS={};let msT;
-async function msDraw(){clearTimeout(msT);const l=Object.values(PARTS).filter(Boolean);const go=l.some(p=>p.fp||p.cp||p.runs?.length);$('ms').hidden=!go;if(!go)return null;
- try{await load('exceljs/4.4.0/exceljs.min.js');const M=await import('./sheet.js'),m=M.merge(l),v=i=>{const x=num($(i).value);return x>0?x:null},h1=v('mh1'),h2=v('mh2');$('mhs').hidden=!m.cp;
+async function msDraw(){clearTimeout(msT);const l=Object.values(PARTS).filter(Boolean);const go=l.some(p=>p.fp||p.cp||p.runs?.length||p.walls);$('ms').hidden=!go;if(!go)return null;
+ try{await load('exceljs/4.4.0/exceljs.min.js');const M=await import('./sheet.js'),m=M.merge(l),v=i=>{const x=num($(i).value);return x>0?x:null},h1=v('mh1'),h2=v('mh2'),hw=v('mhw');$('mhs').hidden=!m.cp;$('mhwl').hidden=!m.walls.length;
   const seen=new Set,qs=S.queries.filter(q=>q.cad&&!seen.has(q.text)&&seen.add(q.text)).map(q=>q.text).filter(t=>!/two depths|reinforcement is not measured/.test(t));
-  const b=M.book(ExcelJS,m,{h1,h2:h2||0,name:$('mbn').value.trim()||S.name||'Building',queries:qs});
-  $('mst').innerHTML=`<table><thead><tr><th>Item</th><th class="n">Quantity</th><th>Unit</th></tr></thead><tbody>${b.abstract.map(r=>`<tr><td>${esc(r.d)}</td><td class="n qty">${/column/i.test(r.d)&&!h1?'Enter heights':fmt(r.q,r.u==='MT'?3:2)}</td><td>${esc(r.u)}</td></tr>`).join('')}</tbody></table>`;
-  const c=(x,t)=>x?`${x} ${t}`:'';$('msi').textContent=[c(m.fp?.length,'footings'),c(m.cp?.length,'columns'),c(m.runs.reduce((a,r)=>a+r.beams.length,0),'beams')].filter(Boolean).join(', ')+' found. The file has grid-wise measurement, bar bending schedules and an abstract, all with formulas.';
+  const b=M.book(ExcelJS,m,{h1,h2:h2||0,hw,name:$('mbn').value.trim()||S.name||'Building',queries:qs});
+  $('mst').innerHTML=`<table><thead><tr><th>Item</th><th class="n">Quantity</th><th>Unit</th></tr></thead><tbody>${b.abstract.map(r=>`<tr><td>${esc(r.d)}</td><td class="n qty">${/column/i.test(r.d)&&!h1?'Enter heights':r.d==='Masonry'&&!hw?'Enter height':r.u==='MT'&&!r.q?'No bar schedule':fmt(r.q,r.u==='MT'?3:2)}</td><td>${esc(r.u)}</td></tr>`).join('')}</tbody></table>`;
+  const c=(x,t)=>x?`${x} ${t}`:'';$('msi').textContent=[c(m.fp?.length,'footings'),c(m.cp?.length,'columns'),c(m.runs.reduce((a,r)=>a+r.beams.length,0),'beams'),c(m.walls.reduce((a,w)=>a+w.lines.length,0),'walls'),c(m.walls.reduce((a,w)=>a+w.lines.reduce((b,l)=>b+l.op.length,0),0),'doors and windows')].filter(Boolean).join(', ')+' found. The file has grid-wise measurement, bar bending schedules and an abstract, all with formulas.';
   $('msq').innerHTML=b.checks.map(t=>`<li>${esc(t)}</li>`).join('');return b}catch(e){console.warn(e);$('msi').textContent='The measurement sheet could not be made from this drawing.';return null}}
-for(const i of['mh1','mh2','mbn'])$(i).oninput=()=>{clearTimeout(msT);msT=setTimeout(msDraw,500)};
+for(const i of['mh1','mh2','mhw','mbn'])$(i).oninput=()=>{clearTimeout(msT);msT=setTimeout(msDraw,500)};
 $('msx').onclick=async()=>{if(!dl)return say('Downloads are not available on this view. Sign in to claude.ai and open the link again.');$('msx').disabled=true;try{const b=await msDraw();if(b)await dl.save({filename:($('mbn').value||S.name||'Building').replace(/[^\p{L}\p{N} _-]/gu,'').trim().slice(0,80)+' measurement sheet.xlsx',data:new Blob([await b.w.xlsx.writeBuffer()])})}catch(e){if(e?.code!=='declined')say('The Excel file was not saved. Try again.')}$('msx').disabled=false};
 async function openCad(f){
  fileNote(f.name);

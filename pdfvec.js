@@ -70,11 +70,13 @@ export function toShapes(r,items){
  o.texts=tx.map(t=>({l:'text',dim:false,...t}));
  for(const s of r.strokes)if(!light(s.k.split('|')[0]))for(const q of s.p){const v=q.v.map(up),n=v.length;if(n<2)continue;let c=q.c;if(n>3&&dd(v[0],v[n-1])<.02){v.pop();c=true}const b=box(v),z=Math.max(b[2]-b[0],b[3]-b[1]);if(z<.6)continue;
   if(v.length===2)o.lines.push({l:s.k,a:v[0],b:v[1]});else{const a=arc(v,c);if(a)o.arcs.push({l:s.k,...a});else o.polys.push({l:s.k,v,k:[],c})}}
- o.fills=r.fills.filter(f=>!light(f.k)).flatMap(f=>f.p.filter(q=>q.v.length>2).map(q=>({k:f.k,v:q.v.map(up)}))).filter(f=>{const b=box(f.v);return Math.max(b[2]-b[0],b[3]-b[1])>.5});
+ /* tint: every fill that is not white, for walls shaded in a pale colour */
+ o.tint=r.fills.filter(f=>f.k.split(',').some(c=>+c<250)).flatMap(f=>f.p.filter(q=>q.v.length>2).map(q=>({k:f.k,v:q.v.map(up)}))).filter(f=>{const b=box(f.v);return Math.max(b[2]-b[0],b[3]-b[1])>.5});
+ o.fills=o.tint.filter(f=>!light(f.k));
  return o}
 function arc(v,c){ /* a curve drawn as many short lines */
  if(c||v.length<6)return null;const a=v[0],m=v[v.length>>1],b=v[v.length-1],D=2*(a[0]*(m[1]-b[1])+m[0]*(b[1]-a[1])+b[0]*(a[1]-m[1]));if(Math.abs(D)<1e-3)return null;const A=a[0]**2+a[1]**2,M=m[0]**2+m[1]**2,B=b[0]**2+b[1]**2,x=(A*(m[1]-b[1])+M*(b[1]-a[1])+B*(a[1]-m[1]))/D,y=(A*(b[0]-m[0])+M*(a[0]-b[0])+B*(m[0]-a[0]))/D,r=dd([x,y],a);if(r>500||v.some(p=>Math.abs(dd(p,[x,y])-r)>.08))return null;let L=0;for(let i=1;i<v.length;i++)L+=dd(v[i-1],v[i]);return{p:v,c:[x,y],r,full:false,len:L}}
-export function scaled(o,k){const f=p=>[p[0]*k,p[1]*k];return{...o,lines:o.lines.map(l=>({...l,a:f(l.a),b:f(l.b)})),polys:o.polys.map(q=>({...q,v:q.v.map(f)})),arcs:o.arcs.map(a=>({...a,p:a.p.map(f),c:f(a.c),r:a.r*k,len:a.len*k})),texts:o.texts.map(t=>({...t,p:f(t.p),h:t.h*k,w:t.w*k})),fills:o.fills.map(q=>({...q,v:q.v.map(f)}))}}
+export function scaled(o,k){const f=p=>[p[0]*k,p[1]*k];return{...o,lines:o.lines.map(l=>({...l,a:f(l.a),b:f(l.b)})),polys:o.polys.map(q=>({...q,v:q.v.map(f)})),arcs:o.arcs.map(a=>({...a,p:a.p.map(f),c:f(a.c),r:a.r*k,len:a.len*k})),texts:o.texts.map(t=>({...t,p:f(t.p),h:t.h*k,w:t.w*k})),fills:o.fills.map(q=>({...q,v:q.v.map(f)})),tint:(o.tint||[]).map(q=>({...q,v:q.v.map(f)}))}}
 /* scale from the printed dimensions: number written / length of its dimension line. Beam widths give the first estimate. */
 export function findScale(o,labs){
  const seg=o.lines.map(l=>({a:l.a,b:l.b,L:dd(l.a,l.b)})),C=10,cell=new Map;for(const s of seg)if(s.L>.8){const n=Math.ceil(s.L/C);for(let i=0;i<=n;i++){const k=Math.floor((s.a[0]+(s.b[0]-s.a[0])*i/n)/C)+','+Math.floor((s.a[1]+(s.b[1]-s.a[1])*i/n)/C);const c=cell.get(k);if(!c)cell.set(k,[s]);else if(c[c.length-1]!==s)c.push(s)}}

@@ -124,6 +124,7 @@ footer{background:var(--soft)}
 <div class="set" style="border:0;padding:0"><div><div id="mst"></div></div>
 <div><label class="f">Building name<input id="mbn" maxlength="60" placeholder="Block 1"></label>
 <div id="mhs" class="two"><label class="f">Footing bottom to plinth top, m<input id="mh1" inputmode="decimal" placeholder="e.g. 3.0"></label><label class="f">Plinth top to column top, m<input id="mh2" inputmode="decimal" placeholder="e.g. 3.0"></label></div>
+<label class="f" id="mhwl" hidden>Masonry height, plinth beam top to roof beam bottom, m<input id="mhw" inputmode="decimal" placeholder="e.g. 3.0"></label>
 <div><h3>Points to confirm</h3><ul id="msq" style="padding-left:20px;margin:8px 0 0;display:grid;gap:8px"></ul></div></div></div></div></section>
 
 <section class="band" id="res" hidden><div class="in">
@@ -134,8 +135,8 @@ footer{background:var(--soft)}
 <div id="out"></div></div></section>
 
 <footer class="band"><div class="in"><h2>How far to trust each number</h2><div class="know">
-<div><h3>Measured from the drawing</h3><p>Footings, columns and beams with their steel, from DWG, DXF or a PDF exported from CAD. Marks are counted on the layouts and sizes and bars come from the schedules. Beam lengths are net of columns.</p></div>
-<div><h3>Read by Claude</h3><p>Slabs, masonry, interior, MEP, fabrication and every scanned sheet. Claude can miscount symbols or misread small text, so check these lines before you price or order.</p></div>
+<div><h3>Measured from the drawing</h3><p>Footings, columns and beams with their steel, from DWG, DXF or a PDF exported from CAD. Marks are counted on the layouts and sizes and bars come from the schedules. Beam lengths are net of columns. Block walls, doors, windows and lintels come from the floor plan PDF, when walls are filled with a colour and openings have sizes.</p></div>
+<div><h3>Read by Claude</h3><p>Slabs, interior, MEP, fabrication and every scanned sheet. Claude can miscount symbols or misread small text, so check these lines before you price or order.</p></div>
 <div><h3>Marked to check</h3><p>Lines that were scaled off the drawing, assumed, or have no size yet. A line with no size counts as zero. All quantities are net, without wastage.</p></div></div>
 <p><small>Sheets read by Claude, and CAD layer names, are sent to Claude and use your own Claude plan, so sign in to claude.ai first. Large PDF sheets take several minutes. Drawing files are not saved here; the quantities are. DWG files are opened with <a href="https://github.com/mlightcad/libredwg-web">LibreDWG for the web</a>, free software under GPL-3.0.</small></p></div></footer>
 

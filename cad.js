@@ -1,5 +1,6 @@
 /* CAD reader: opens a DWG or DXF, finds beam plans and measures them from the drawn geometry. All lengths are millimetres. */
 import{read as readSheet}from'./sheet.js';
+import{walls}from'./wall.js';
 const dd=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]), mid=(a,b)=>[(a[0]+b[0])/2,(a[1]+b[1])/2];
 const UNIT={1:25.4,2:304.8,4:1,5:10,6:1000,14:100};
 
@@ -148,14 +149,15 @@ function picture(F,box){ /* thin lines for the viewer, relative to the box */
  return{seg:new Float32Array(v),texts:F.texts.filter(t=>t.p[0]>box[0]&&t.p[0]<box[2]&&t.p[1]>box[1]&&t.p[1]<box[3]).map(t=>({s:t.s,x:t.p[0]-box[0],y:box[3]-t.p[1],r:t.r,h:t.h,w:t.w})),w:box[2]-box[0],h:box[3]-box[1]}}
 
 /* a PDF page: solid shapes are columns, pens stand in for layers */
+function addWalls(r,o,Cl,k){try{const w=walls(o,Cl);if(w){const n=o.texts.map(t=>/^(?:scale\s*)?1\s*:\s*(\d{2,3})$/i.exec(t.s.trim())).filter(Boolean).map(m=>+m[1]);if(k&&n.length&&!n.some(v=>Math.abs(k/v-1)<.02))w.scale=[n[0],Math.round(k)]}if(w)(r.str??={foot:{},col:{},beam:{},fp:null,cp:null,runs:[],pcc:null,warn:[]}).walls=w}catch(e){console.warn('walls',e)}}
 export function analysePdf(shapes,V,Cl,scale){
  const L0=labels(shapes),sc=scale?{k:scale,n:0,given:true}:V.findScale(shapes);
- if(!sc||L0.lab.length<3){let str=null;try{str=readSheet(V.scaled(shapes,sc?.k||100),[],Cl)}catch{}return{plans:[],str,labels:L0.lab.length,scale:null}}
+ if(!sc||L0.lab.length<3){let str=null;try{str=readSheet(V.scaled(shapes,sc?.k||100),[],Cl)}catch{}const r={plans:[],str,labels:L0.lab.length,scale:null};if(sc){addWalls(r,V.scaled(shapes,sc.k),Cl,sc.k);if(r.str?.walls)r.scale=sc}return r}
  const F=V.scaled(shapes,sc.k),K=10,c=new Cl.Clipper,out=new Cl.Paths,N=Cl.PolyFillType.pftNonZero,P=F.fills.map(f=>f.v.map(p=>({X:Math.round(p[0]*K),Y:Math.round(p[1]*K)}))).filter(p=>{const a=Math.abs(Cl.Clipper.Area(p))/K/K;return a>5e3&&a<6e6}).map(p=>Cl.Clipper.Area(p)<0?p.reverse():p);
  const off=new Cl.ClipperOffset;c.AddPaths(P,Cl.PolyType.ptSubject,true);c.Execute(Cl.ClipType.ctUnion,out,N,N);
  F.tol=Math.max(3,sc.k*.06);
  F.solid=out.filter(p=>{const a=Math.abs(Cl.Clipper.Area(p))/K/K;return a>15e3&&a<6e6}).map(p=>p.map(q=>[q.X/K,q.Y/K]));
- const r=analyse(null,Cl,F);r.scale=sc;r.labels=L0.lab.length;return r}
+ const r=analyse(null,Cl,F);r.scale=sc;r.labels=L0.lab.length;addWalls(r,V.scaled(shapes,sc.k),Cl,sc.k);return r}
 
 export function analyse(d,Cl,F0){
  const F=F0||flatten(d),{lab,marks}=labels(F);
