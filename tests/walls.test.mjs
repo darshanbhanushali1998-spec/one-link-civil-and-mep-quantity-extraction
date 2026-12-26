@@ -1,7 +1,7 @@
 /* A made-up room: pale filled walls, columns, a door, two windows, two doors side by side, with known lengths. */
 import{createRequire}from'module';const rq=createRequire(import.meta.url),Cl=rq('../lib/clipper.js'),X=rq('exceljs');import{walls}from'../wall.js';import{merge,book}from'../sheet.js';
 let bad=0;const near=(a,b,m)=>{if(!(Math.abs(a-b)<2e-3*Math.max(1,b))){bad++;console.log('FAIL',m,a,'not',b)}};
-const tint=[],texts=[],r=(k,x,y,X,Y)=>tint.push({k,v:[[x,y],[X,y],[X,Y],[x,Y]]}),b='233,224,210',c='200,200,255',t=(s,x,y)=>texts.push({s,p:[x-300,y],h:200,w:600,r:0});
+const tint=[],texts=[],r=(k,x,y,X,Y)=>tint.push({k,v:[[x,y],[X,y],[X,Y],[x,Y]]}),b='233,224,210',c='200,200,255',t=(s,x,y)=>texts.push({s,p:[x,y],h:200,w:600,r:0});
 /* outside 10.0 x 6.0 m, 230 walls, 300 x 230 columns at the corners */
 for(const x of[0,9700])for(const y of[0,5770])r(c,x,y,x+300,y+230);
 r(b,300,0,4000,230);r(b,5000,0,9700,230);t('D1',4500,900);t('W1000xH2100',4500,600);t('SILL0',4500,300);

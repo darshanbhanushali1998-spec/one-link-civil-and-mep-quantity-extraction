@@ -1,4 +1,5 @@
 /* Reads the drawn lines inside a PDF made from CAD, so it can be measured like a DWG. Nothing here is guessed from a picture. */
+import{filledWords}from'./glyph.js';
 const mul=(a,b)=>[a[0]*b[0]+a[2]*b[1],a[1]*b[0]+a[3]*b[1],a[0]*b[2]+a[2]*b[3],a[1]*b[2]+a[3]*b[3],a[0]*b[4]+a[2]*b[5]+a[4],a[1]*b[4]+a[3]*b[5]+a[5]];
 /* one PDF page -> pen strokes and filled shapes, in page mm, as displayed */
 export async function extract(page,O){const l=await page.getOperatorList(),vp=page.getViewport({scale:25.4/72});let M=vp.transform,w=1,sc='0,0,0',fc='0,0,0',P=[],st=[],x=0,y=0,cur=null;const strokes=[],fills=[];
@@ -66,7 +67,8 @@ export function toShapes(r,items){
  F??=FONT.map(([ch,pl])=>({ch,s:samp(pl),w:box(pl.flat())[2]}));memo.clear();
  const up=p=>[p[0],r.h-p[1]],o={polys:[],lines:[],arcs:[],texts:[],hatch:[],dims:[],count:new Map,off:0,unitKnown:true};
  const tx=items.map(i=>({s:i.s,p:[i.x,r.h-i.y],r:i.r,h:i.h,w:i.w}));
- for(const w of join(upright(words(r.strokes).map(w=>({...w,...read(w)})).flatMap(split)))){const s=w.t.trim();if(s.replace(/[?\-I/]/g,'').length<2&&!/^\d$/.test(s))continue;tx.push({s,p:up([(w.p0[0]+w.p1[0])/2,(w.p0[1]+w.p1[1])/2]),r:-Math.atan2(w.p1[1]-w.p0[1],w.p1[0]-w.p0[0]),h:w.H,w:dd(w.p0,w.p1)})}
+ for(const w of join(upright(words(r.strokes).map(w=>({...w,...read(w)})).flatMap(split)))){const s=w.t.trim().replace(/(T\d{1,2}\s?)\?(?=\s?\d{2,3})/g,'$1@').replace(/^([A-Z]{1,3}\d{1,4})([oh])(?=\s*-|$)/,(_,m,c)=>m+(c==='o'?'a':'b'));if(s.replace(/[?\-I/]/g,'').length<2&&!/^\d$/.test(s))continue;tx.push({s,p:up([(w.p0[0]+w.p1[0])/2,(w.p0[1]+w.p1[1])/2]),r:-Math.atan2(w.p1[1]-w.p0[1],w.p1[0]-w.p0[0]),h:w.H,w:dd(w.p0,w.p1)})}
+ if(!items.length)for(const w of filledWords(r.fills))tx.push({s:w.s,p:[w.x,r.h-w.y],r:w.r,h:w.h,w:w.w});
  o.texts=tx.map(t=>({l:'text',dim:false,...t}));
  for(const s of r.strokes)if(!light(s.k.split('|')[0]))for(const q of s.p){const v=q.v.map(up),n=v.length;if(n<2)continue;let c=q.c;if(n>3&&dd(v[0],v[n-1])<.02){v.pop();c=true}const b=box(v),z=Math.max(b[2]-b[0],b[3]-b[1]);if(z<.6)continue;
   if(v.length===2)o.lines.push({l:s.k,a:v[0],b:v[1]});else{const a=arc(v,c);if(a)o.arcs.push({l:s.k,...a});else o.polys.push({l:s.k,v,k:[],c})}}

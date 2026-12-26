@@ -14,7 +14,7 @@ function rects(g){const snap=k=>{const v=[...new Set([g.v,...g.holes].flat().map
 
 export function walls(o,Cl){
  /* openings written on the plan */
- const T=o.texts.map(t=>({s:t.s.replace(/(\d\s*)[×X](?=\s*[H\d])/g,'$1x').trim(),x:t.p[0]+(Math.cos(t.r||0)*(t.w||0))/2,y:t.p[1]+(Math.sin(t.r||0)*(t.w||0))/2,h:t.h||200})),lab=[];
+ const T=o.texts.map(t=>({s:t.s.replace(/(\d\s*)[×X](?=\s*[H\d])/g,'$1x').trim(),x:t.p[0],y:t.p[1],h:t.h||200})),lab=[];
  for(const t of T){const m=/^W\s*(\d{3,4})\s*x\s*H\s*(\d{3,4})/i.exec(t.s)||(/^(\d{3,4})\s*x\s*(\d{3,4})$/.exec(t.s));if(!m)continue;const c=T.filter(u=>u!==t&&Math.abs(u.x-t.x)<2.5*t.h+400&&Math.abs(u.y-t.y)<4*t.h+100).sort((a,b)=>Math.hypot(a.x-t.x,a.y-t.y)-Math.hypot(b.x-t.x,b.y-t.y)),s=c.find(u=>/^SILL/i.test(u.s)),k=c.find(u=>/^(D|W|V|FD|SD|RS|KW)[\w\/.-]*\d$/i.test(u.s)&&!/x/.test(u.s));if(!/^W/i.test(t.s)&&!k)continue;const sl=s&&/(\d+)/.exec(s.s);lab.push({w:+m[1],h:+m[2],sill:sl?+sl[1]:null,mark:k?k.s:'',x:t.x,y:t.y})}
  if(lab.length<3)return null;
  const by=new Map;for(const f of o.tint){const k=f.k;by.has(k)?by.get(k).push(f):by.set(k,[f])}

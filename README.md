@@ -17,6 +17,7 @@ The measurement sheet covers PCC, concrete, shuttering and bar bending schedules
 | `cad.js` | Reads DWG and DXF and measures beams |
 | `wall.js` | Measures block walls and matches doors and windows to them |
 | `sheet.js` | Reads schedules and layouts and writes the measurement sheet with BBS |
+| `glyph.js` | Reads words that a PDF holds as filled letter outlines (tables and marks in Arial or Century Gothic) |
 | `pdfvec.js` | Gets lines, letters and scale out of a CAD-made PDF |
 | `lib/` | DWG reader (LibreDWG for the web, GPL-3.0, changed; see `lib/README.txt`) and Clipper |
 | `tests/` | Tests with made-up drawings and simulated Claude replies |
