@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Drawing quantity takeoff</title>
-<meta name="claude:search" content="A construction quantity takeoff tool. A person uploads DWG, DXF or PDF drawings, the page measures beam plans from the drawn lines in CAD files and CAD-made PDFs, Claude reads the other sheets, and the page lists quantities for civil, interior, electrical, plumbing, fire, HVAC and mechanical fabrication work, with every measurement editable. It has an on-sheet measuring tool, rates, saved projects and Excel export. White page with a blueprint-blue opening and a summary of the main totals. Also called a BOQ generator, bill of quantities or estimating tool.">
+<meta name="claude:search" content="A construction quantity takeoff tool. A person uploads DWG, DXF or PDF drawings, the page measures beam plans from the drawn lines in CAD files and CAD-made PDFs, Claude reads the other sheets, and the page makes a measurement sheet with bar bending schedules for footings, columns and beams, and lists quantities for civil, interior, electrical, plumbing, fire, HVAC and mechanical fabrication work, with every measurement editable. It has an on-sheet measuring tool, rates, saved projects and Excel export. White page with a blueprint-blue opening and a summary of the main totals. Also called a BOQ generator, bill of quantities or estimating tool.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..112,400..800&display=swap">
 <style>
@@ -57,7 +57,7 @@ header select,header input{width:auto!important;max-width:230px}
 .sh .st{font-size:14px;color:var(--mute)}.st.bad,.bad{color:var(--red)!important}
 .sh .row{gap:2px;margin-left:-10px}
 .bar{height:8px;background:var(--soft);border-radius:4px;overflow:hidden;margin:14px 0 6px}.bar i{display:block;height:100%;background:var(--hot);width:0;transition:width .3s}
-#res{border-top:1px solid var(--line)}
+#res,#ms{border-top:1px solid var(--line)}
 #sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:20px 32px;background:var(--blue);color:#fff;border-radius:12px;padding:22px 26px;margin:20px 0 6px}
 #sum b{display:block;font-size:clamp(30px,3.4vw,42px);line-height:1.1;font-weight:700;font-variant-numeric:tabular-nums}#sum b span{font-size:18px;font-weight:600}#sum p{font-size:15px}#sum small{color:#fff}
 .tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin:18px 0 16px;overflow-x:auto}
@@ -118,6 +118,14 @@ footer{background:var(--soft)}
 <div class="bar" id="bar" hidden><i></i></div>
 </div></section>
 
+<section class="band" id="ms" hidden><div class="in">
+<div class="row"><h2>Measurement sheet with BBS</h2><span class="sp"></span><button id="msx" class="go">Download measurement sheet</button></div>
+<p id="msi" role="status" style="margin:10px 0 18px;max-width:75ch"></p>
+<div class="set" style="border:0;padding:0"><div><div id="mst"></div></div>
+<div><label class="f">Building name<input id="mbn" maxlength="60" placeholder="Block 1"></label>
+<div id="mhs" class="two"><label class="f">Footing bottom to plinth top, m<input id="mh1" inputmode="decimal" placeholder="e.g. 3.0"></label><label class="f">Plinth top to column top, m<input id="mh2" inputmode="decimal" placeholder="e.g. 3.0"></label></div>
+<div><h3>Points to confirm</h3><ul id="msq" style="padding-left:20px;margin:8px 0 0;display:grid;gap:8px"></ul></div></div></div></div></section>
+
 <section class="band" id="res" hidden><div class="in">
 <div class="row"><h2>Quantities</h2><span class="sp"></span><button id="undo" class="q" disabled>Undo</button><button id="copy">Copy table</button><button id="xls" class="go">Download Excel</button></div>
 <div id="sum" hidden></div>
@@ -126,8 +134,8 @@ footer{background:var(--soft)}
 <div id="out"></div></div></section>
 
 <footer class="band"><div class="in"><h2>How far to trust each number</h2><div class="know">
-<div><h3>Measured from drawn lines</h3><p>Beam concrete and side formwork, from DWG, DXF or a PDF exported from CAD. Lengths are net of columns. Beams that could not be matched are listed under Queries.</p></div>
-<div><h3>Read by Claude</h3><p>Slabs, steel, interior, MEP, fabrication and every scanned sheet. Claude can miscount symbols or misread small text, so check these lines before you price or order.</p></div>
+<div><h3>Measured from the drawing</h3><p>Footings, columns and beams with their steel, from DWG, DXF or a PDF exported from CAD. Marks are counted on the layouts and sizes and bars come from the schedules. Beam lengths are net of columns.</p></div>
+<div><h3>Read by Claude</h3><p>Slabs, masonry, interior, MEP, fabrication and every scanned sheet. Claude can miscount symbols or misread small text, so check these lines before you price or order.</p></div>
 <div><h3>Marked to check</h3><p>Lines that were scaled off the drawing, assumed, or have no size yet. A line with no size counts as zero. All quantities are net, without wastage.</p></div></div>
 <p><small>Sheets read by Claude, and CAD layer names, are sent to Claude and use your own Claude plan, so sign in to claude.ai first. Large PDF sheets take several minutes. Drawing files are not saved here; the quantities are. DWG files are opened with <a href="https://github.com/mlightcad/libredwg-web">LibreDWG for the web</a>, free software under GPL-3.0.</small></p></div></footer>
 

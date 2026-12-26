@@ -1,6 +1,6 @@
 {
   "name": "drawing-takeoff-tests",
   "private": true,
-  "scripts": {"test": "node cad.test.mjs && node lines.test.mjs && node pdf.test.js && node closeups.test.js && node signedout.test.js"},
+  "scripts": {"test": "node cad.test.mjs && node lines.test.mjs && node sheet.test.mjs && node pdf.test.js && node closeups.test.js && node signedout.test.js"},
   "dependencies": {"exceljs": "^4.4.0", "pdfjs-dist": "^3.11.174", "playwright": "*"}
 }

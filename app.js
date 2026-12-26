@@ -72,12 +72,12 @@ async function listProjects(){
 async function openProject(id){
  try{const h=await col.doc(id).get();if(!h.exists)return;const o=plain(h.data()),rows=[];
   for(let i=0;i<(o.chunks||0);i++){const c=await col.doc(id).collection('rows').doc('c'+i).get();if(c.exists)rows.push(...plain(c.data().rows));}
-  S={...fresh(),...o,rows};files={};for(const s of S.sheets){if(s.st==='run'||s.st==='wait')s.st='new';if(s.weak&&s.v!==2)s.st='new';if(s.v===2||s.st==='new'){await getRead(s,id);if(!READS[s.id])await getPart(s,id)}}undo=[];$('undo').disabled=true;sync();draw();$('saved').textContent='Saved';$('pdel').hidden=false;
+  S={...fresh(),...o,rows};files={};for(const k in PARTS)delete PARTS[k];setTimeout(msDraw);for(const s of S.sheets){if(s.st==='run'||s.st==='wait')s.st='new';if(s.weak&&s.v!==2)s.st='new';if(s.v===2||s.st==='new'){await getRead(s,id);if(!READS[s.id])await getPart(s,id)}}undo=[];$('undo').disabled=true;sync();draw();$('saved').textContent='Saved';$('pdel').hidden=false;
  }catch{say('That project could not be opened. Try again in a moment.')}
 }
 $('plist').onchange=async e=>{const v=e.target.value;if(v&&v!==S.id&&!busy){await flush();await openProject(v)}e.target.value=''};
-$('pnew').onclick=async()=>{if(busy)return say('Stop the reading first.');clearTimeout(saveT);if(col)await flush();else if(S.rows.length&&!await confirmBox('Start again? These quantities are not saved.','Start again'))return;S=fresh();files={};undo=[];$('undo').disabled=true;$('saved').textContent='';$('pdel').hidden=true;sync();draw()};
-$('pdel').onclick=async()=>{if(busy||!await confirmBox(`Delete "${S.name||'Untitled'}" and its quantities?`,'Delete project'))return;clearTimeout(saveT);const r=col.doc(S.id),n=Math.ceil(S.rows.length/CH)+2;try{for(let i=0;i<n;i++)await r.collection('rows').doc('c'+i).delete();for(const s of S.sheets)for(const i of[0,1,2,3,4,5,6,7,'part'])await r.collection('reads').doc(s.id+'-'+i).delete();await r.delete()}catch{return say('The project could not be deleted.')}S=fresh();files={};undo=[];$('saved').textContent='';sync();draw();listProjects()};
+$('pnew').onclick=async()=>{if(busy)return say('Stop the reading first.');clearTimeout(saveT);if(col)await flush();else if(S.rows.length&&!await confirmBox('Start again? These quantities are not saved.','Start again'))return;S=fresh();files={};for(const k in PARTS)delete PARTS[k];setTimeout(msDraw);undo=[];$('undo').disabled=true;$('saved').textContent='';$('pdel').hidden=true;sync();draw()};
+$('pdel').onclick=async()=>{if(busy||!await confirmBox(`Delete "${S.name||'Untitled'}" and its quantities?`,'Delete project'))return;clearTimeout(saveT);const r=col.doc(S.id),n=Math.ceil(S.rows.length/CH)+2;try{for(let i=0;i<n;i++)await r.collection('rows').doc('c'+i).delete();for(const s of S.sheets)for(const i of[0,1,2,3,4,5,6,7,'part'])await r.collection('reads').doc(s.id+'-'+i).delete();await r.delete()}catch{return say('The project could not be deleted.')}S=fresh();files={};for(const k in PARTS)delete PARTS[k];setTimeout(msDraw);undo=[];$('saved').textContent='';sync();draw();listProjects()};
 
 /* ---------- opening files ---------- */
 const lib={};
@@ -118,13 +118,25 @@ const inWorker=(m,tr)=>new Promise((ok,no)=>{const w=new Worker('cad.js',{type:'
 async function readLines(s){const f=files[s.id];if(!f.page||self.__noVec)return;
  try{const V=await import('./pdfvec.js'),pdf=await V.extract(f.page,pdfjsLib.OPS);if(pdf.strokes.length<20)return;const items=await f.items(),r=await inWorker({pdf,items,scale:s.cal?s.scale:null});
   const good=r.texts.filter(t=>!/\?/.test(t.s));if(!items.length&&good.length>40)f.words=good;
+  if(r.str){PARTS[s.id]=r.str;setTimeout(msDraw)}
   const p=r.plans.filter(p=>!p.copy).sort((a,b)=>b.beams.length-a.beams.length)[0];if(p){f.vec=p;s.scale=r.scale.k;s.cover=null;s.why=`${p.beams.length} beams found. Lengths come from the drawn lines${r.scale.n?`, scale from ${r.scale.n} printed dimensions that agree`:', scale as written on the sheet. Check one dimension with Measure'}.`}
   else if(r.labels>2&&!r.scale)s.why='Beam labels were found but no scale. Press Measure, then Set scale on a printed dimension.'
  }catch(e){console.warn('lines not read',e)}}
+/* measurement sheet with BBS, from schedules and layouts in every drawing added */
+const PARTS={};let msT;
+async function msDraw(){clearTimeout(msT);const l=Object.values(PARTS).filter(Boolean);const go=l.some(p=>p.fp||p.cp||p.runs?.length);$('ms').hidden=!go;if(!go)return null;
+ try{await load('exceljs/4.4.0/exceljs.min.js');const M=await import('./sheet.js'),m=M.merge(l),v=i=>{const x=num($(i).value);return x>0?x:null},h1=v('mh1'),h2=v('mh2');$('mhs').hidden=!m.cp;
+  const seen=new Set,qs=S.queries.filter(q=>q.cad&&!seen.has(q.text)&&seen.add(q.text)).map(q=>q.text).filter(t=>!/two depths|reinforcement is not measured/.test(t));
+  const b=M.book(ExcelJS,m,{h1,h2:h2||0,name:$('mbn').value.trim()||S.name||'Building',queries:qs});
+  $('mst').innerHTML=`<table><thead><tr><th>Item</th><th class="n">Quantity</th><th>Unit</th></tr></thead><tbody>${b.abstract.map(r=>`<tr><td>${esc(r.d)}</td><td class="n qty">${/column/i.test(r.d)&&!h1?'Enter heights':fmt(r.q,r.u==='MT'?3:2)}</td><td>${esc(r.u)}</td></tr>`).join('')}</tbody></table>`;
+  const c=(x,t)=>x?`${x} ${t}`:'';$('msi').textContent=[c(m.fp?.length,'footings'),c(m.cp?.length,'columns'),c(m.runs.reduce((a,r)=>a+r.beams.length,0),'beams')].filter(Boolean).join(', ')+' found. The file has grid-wise measurement, bar bending schedules and an abstract, all with formulas.';
+  $('msq').innerHTML=b.checks.map(t=>`<li>${esc(t)}</li>`).join('');return b}catch(e){console.warn(e);$('msi').textContent='The measurement sheet could not be made from this drawing.';return null}}
+for(const i of['mh1','mh2','mbn'])$(i).oninput=()=>{clearTimeout(msT);msT=setTimeout(msDraw,500)};
+$('msx').onclick=async()=>{if(!dl)return say('Downloads are not available on this view. Sign in to claude.ai and open the link again.');$('msx').disabled=true;try{const b=await msDraw();if(b)await dl.save({filename:($('mbn').value||S.name||'Building').replace(/[^\p{L}\p{N} _-]/gu,'').trim().slice(0,80)+' measurement sheet.xlsx',data:new Blob([await b.w.xlsx.writeBuffer()])})}catch(e){if(e?.code!=='declined')say('The Excel file was not saved. Try again.')}$('msx').disabled=false};
 async function openCad(f){
  fileNote(f.name);
  const file=await f.arrayBuffer(),dwg=/^AC10/.test(new TextDecoder('latin1').decode(new Uint8Array(file,0,Math.min(6,file.byteLength)))),bin=dwg?await cadBytes():null;
- const r=await inWorker({file,wasm:bin},[file]);
+ const r=await inWorker({file,wasm:bin},[file]);if(r.str){PARTS[f.name]=r.str;setTimeout(msDraw)}
  if(!r.plans.length)fileNote(f.name,'The file opened, but no beam plan was found. The page looks for labels with a mark and size, such as PB12-230x450, beside the beam lines. Check that linked drawings (xrefs) are bound and the plan is in model space. Get quantities will list lengths, areas and counts by layer instead.');
  const big=r.plans[0]?.beams.length||0,used={};
  for(const p of r.plans){const pr=p.pre.slice(0,3).join(', '),base=`${f.name}, ${pr} beam plan`,i=used[base]=(used[base]||0)+1,had=S.sheets.length;const src=cadSource(p.pic);src.cad={kind:'beams',p};const s=await addSheet(i>1?`${base} ${i}`:base,src);
@@ -508,7 +520,7 @@ function drawSheets(){
  <div class="row">${f?'<button class="q" data-a="open">Measure</button>':''}${f&&s.st!=='new'&&!busy?'<button class="q" data-a="again">Read again</button>':''}${busy?'':'<button class="q" data-a="del">Remove</button>'}</div></div>`}).join('')}
 $('sheets').onclick=async e=>{const a=e.target.closest('[data-a]')?.dataset.a,s=S.sheets.find(x=>x.id===e.target.closest('.sh')?.dataset.s);if(!s)return;
  if(a==='open')view(s);if(a==='again')run(s);
- if(a==='del'){const n=S.rows.filter(r=>r.sid===s.id).length;if(n&&!await confirmBox(`Remove this sheet and its ${n} lines?`,'Remove sheet'))return;S.sheets=S.sheets.filter(x=>x!==s);S.rows=S.rows.filter(r=>r.sid!==s.id);S.facts=S.facts.filter(r=>r.sid!==s.id);S.queries=S.queries.filter(r=>r.sid!==s.id);delete files[s.id];undo=[];$('undo').disabled=true;draw();save()}};
+ if(a==='del'){const n=S.rows.filter(r=>r.sid===s.id).length;if(n&&!await confirmBox(`Remove this sheet and its ${n} lines?`,'Remove sheet'))return;S.sheets=S.sheets.filter(x=>x!==s);S.rows=S.rows.filter(r=>r.sid!==s.id);S.facts=S.facts.filter(r=>r.sid!==s.id);S.queries=S.queries.filter(r=>r.sid!==s.id);delete files[s.id];delete PARTS[s.id];for(const k in PARTS)if(!S.sheets.some(x=>x.id===k||x.name.startsWith(k+',')))delete PARTS[k];setTimeout(msDraw);undo=[];$('undo').disabled=true;draw();save()}};
 $('sheets').onchange=e=>{const a=e.target.dataset.a,s=S.sheets.find(x=>x.id===e.target.closest('.sh')?.dataset.s);if(!s)return;if(a==='on')s.on=e.target.checked;if(a==='rep'){mark();s.rep=Math.max(1,Math.round(num(e.target.value)||1));e.target.value=s.rep;drawRes()}save()};
 const snm=r=>{const s=sheetOf(r);return s?s.no||s.name:''};
 const hit=r=>{const f=$('find').value.trim().toLowerCase(),t=$('ftr').value;return(!t||r.trade===t)&&(!f||[r.desc,r.sec,r.loc,r.basis,snm(r)].join(' ').toLowerCase().includes(f))};

@@ -1,4 +1,5 @@
 /* CAD reader: opens a DWG or DXF, finds beam plans and measures them from the drawn geometry. All lengths are millimetres. */
+import{read as readSheet}from'./sheet.js';
 const dd=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]), mid=(a,b)=>[(a[0]+b[0])/2,(a[1]+b[1])/2];
 const UNIT={1:25.4,2:304.8,4:1,5:10,6:1000,14:100};
 
@@ -131,7 +132,7 @@ export function measure(F,lab,Cl){
  const px=n=>n.replace(/\d.*/,'').replace(/-$/,''),pc={};for(const l of lab)pc[px(l.n)]=(pc[px(l.n)]||0)+1;const main=n=>pc[px(n)]>=lab.length*.05;
  const wide=[];for(const s of S)if(s.seg)for(const p of P)if(p.s===s){const t=loc(s,mid(p.g[0],p.g[2]))[0],h=dd(p.g[0],p.g[1])/2,c=s.seg.filter(g=>g.b-g.a>2000&&Math.abs((g.a+g.b)/2-t)<h);if(c.length>1)wide.push(p.l.n)}
  const got=new Set(P.map(p=>p.l.n)),miss=lost.filter(l=>!got.has(l.n)&&main(l.n));
- return{box,pre:Object.keys(pc).filter(k=>pc[k]>=lab.length*.05),beams:P.map(p=>({n:p.l.n,b:p.l.b,D:p.l.D,L:p.net/p.l.b/1000,x:p.l.p[0],y:p.l.p[1]})).sort((a,b)=>a.n.localeCompare(b.n,undefined,{numeric:true})),miss:miss.map(l=>l.n),labels:P.length+miss.length,odd,moved,rep,wide,cols:cols.length,empty:empty.length,emptyL:eL,check:[sum/1e6,all/1e6],layers:[...keep]}}
+ return{box,pre:Object.keys(pc).filter(k=>pc[k]>=lab.length*.05),beams:P.map(p=>({n:p.l.n,b:p.l.b,D:p.l.D,L:p.net/p.l.b/1000,x:p.l.p[0],y:p.l.p[1],G:Math.max(S.includes(p.s)?dd(p.g[0],p.g[1]):0,p.net/p.l.b),run:S.includes(p.s)?S.indexOf(p.s):'c'+C.indexOf(p.s),seq:Array.isArray(p.s.lab)?p.s.lab.indexOf(p.l):0,dir:p.s.u||[.7,.7],p0:mid(p.g[0],p.g[3]),p1:mid(p.g[1],p.g[2])})).sort((a,b)=>a.n.localeCompare(b.n,undefined,{numeric:true})),miss:miss.map(l=>l.n),labels:P.length+miss.length,odd,moved,rep,wide,cols:cols.length,empty:empty.length,emptyL:eL,check:[sum/1e6,all/1e6],layers:[...keep]}}
 
 /* ---- inventory of everything else, for Claude to name ---- */
 function inventory(F){
@@ -148,8 +149,8 @@ function picture(F,box){ /* thin lines for the viewer, relative to the box */
 
 /* a PDF page: solid shapes are columns, pens stand in for layers */
 export function analysePdf(shapes,V,Cl,scale){
- const L0=labels(shapes);if(L0.lab.length<3)return{plans:[],labels:L0.lab.length,scale:null};
- const sc=scale?{k:scale,n:0,given:true}:V.findScale(shapes);if(!sc)return{plans:[],labels:L0.lab.length,scale:null};
+ const L0=labels(shapes),sc=scale?{k:scale,n:0,given:true}:V.findScale(shapes);
+ if(!sc||L0.lab.length<3){let str=null;try{str=readSheet(V.scaled(shapes,sc?.k||100),[],Cl)}catch{}return{plans:[],str,labels:L0.lab.length,scale:null}}
  const F=V.scaled(shapes,sc.k),K=10,c=new Cl.Clipper,out=new Cl.Paths,N=Cl.PolyFillType.pftNonZero,P=F.fills.map(f=>f.v.map(p=>({X:Math.round(p[0]*K),Y:Math.round(p[1]*K)}))).filter(p=>{const a=Math.abs(Cl.Clipper.Area(p))/K/K;return a>5e3&&a<6e6}).map(p=>Cl.Clipper.Area(p)<0?p.reverse():p);
  const off=new Cl.ClipperOffset;c.AddPaths(P,Cl.PolyType.ptSubject,true);c.Execute(Cl.ClipType.ctUnion,out,N,N);
  F.tol=Math.max(3,sc.k*.06);
@@ -165,11 +166,12 @@ export function analyse(d,Cl,F0){
  const placed=new Set(lab.map(l=>l.n));for(const p of plans){const pre=new Set(p.pre);p.unplaced=p.copy?[]:[...new Set(marks)].filter(n=>pre.has(n.replace(/\d.*/,'').replace(/-$/,''))&&!placed.has(n)).sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}));p.dims=F.dims.filter(z=>z.p[0]>p.box[0]-5e3&&z.p[0]<p.box[2]+5e3&&z.p[1]>p.box[1]-5e3&&z.p[1]<p.box[3]+5e3).map(z=>[z.t,Math.round(z.m)]);p.pic=picture(F,p.box)}
  let bx=[1/0,1/0,-1/0,-1/0];const xs=[],ys=[];for(const o of F.lines){xs.push(o.a[0]);ys.push(o.a[1])}for(const o of F.polys){xs.push(o.v[0][0]);ys.push(o.v[0][1])}for(const o of F.texts){xs.push(o.p[0]);ys.push(o.p[1])}
  if(!xs.length)throw Error('empty');xs.sort((a,b)=>a-b);ys.sort((a,b)=>a-b);const q=(a,f)=>a[Math.floor((a.length-1)*f)],mx=(q(xs,.998)-q(xs,.002))*.03+500,my=(q(ys,.998)-q(ys,.002))*.03+500;bx=[q(xs,.002)-mx,q(ys,.002)-my,q(xs,.998)+mx,q(ys,.998)+my];
- return{plans,inv:inventory(F),pic:picture(F,bx),unitKnown:F.unitKnown,notes:[...new Set(F.texts.filter(t=>!t.dim&&t.s.length>12).map(t=>t.s.slice(0,160)))].slice(0,250)}}
+ let str=null;try{str=readSheet(F,plans,Cl)}catch(e){console.warn('schedules',e)}
+ return{plans,str,inv:inventory(F),pic:picture(F,bx),unitKnown:F.unitKnown,notes:[...new Set(F.texts.filter(t=>!t.dim&&t.s.length>12).map(t=>t.s.slice(0,160)))].slice(0,250)}}
 
 if(typeof WorkerGlobalScope!=='undefined'&&self instanceof WorkerGlobalScope)self.onmessage=async({data})=>{const say=t=>postMessage({t});try{
  await import('./lib/clipper.js');let d;
- if(data.pdf){say('Reading the drawn lines…');const V=await import('./pdfvec.js'),sh=V.toShapes(data.pdf,data.items),r=analysePdf(sh,V,self.ClipperLib,data.scale);postMessage({ok:{plans:r.plans.map(({pic,...p})=>p),scale:r.scale,labels:r.labels,texts:sh.texts.map(t=>({s:t.s,x:t.p[0],y:data.pdf.h-t.p[1]}))}});return}
+ if(data.pdf){say('Reading the drawn lines…');const V=await import('./pdfvec.js'),sh=V.toShapes(data.pdf,data.items),r=analysePdf(sh,V,self.ClipperLib,data.scale);postMessage({ok:{plans:r.plans.map(({pic,...p})=>p),scale:r.scale,labels:r.labels,str:r.str,texts:sh.texts.map(t=>({s:t.s,x:t.p[0],y:data.pdf.h-t.p[1]}))}});return}
  const head=new TextDecoder('latin1').decode(new Uint8Array(data.file,0,22));
  if(/^AC10/.test(head)){say('Loading the DWG reader…');const[{LibreDwg,createModule}]=await Promise.all([import('./lib/dist/libredwg-web.js')]);const m=await createModule({wasmBinary:data.wasm});const L=LibreDwg.createByWasmInstance(m);say('Reading the DWG…');const p=L.dwg_read_data(data.file,0);if(!p)throw Error('dwg');const db=L.convert(p);d=fromDwg(db)}
  else if(/^AutoCAD Binary/.test(head))throw Error('binary');
