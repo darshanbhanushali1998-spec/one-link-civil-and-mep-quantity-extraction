@@ -137,7 +137,7 @@ footer{background:var(--soft)}
 
 <section class="band" id="setup" hidden><div class="in">
 <h2 id="shh">Drawings</h2><div id="sheets"></div>
-<div class="set"><p id="clm" hidden style="grid-column:1/-1;max-width:75ch">Your structural sheets are already measured above. For slabs, interior, MEP or fabrication, tick those sheets and let Claude read them. Check what Claude reads before pricing.</p><div><h3>Work to measure</h3><div class="chips" id="trades"></div>
+<div class="set"><p id="clm" hidden style="grid-column:1/-1;max-width:75ch">Your structural sheets are already measured above. For interior, MEP, fabrication or scanned sheets, tick those sheets and let Claude read them. Check what Claude reads before pricing.</p><div><h3>Work to measure</h3><div class="chips" id="trades"></div>
 <div class="two"><label class="f">Measurement rules<select id="std"><option value="IS 1200 (India)">IS 1200 (India)</option><option value="NRM2 (UK)">NRM2 (UK)</option><option value="POMI (international, Gulf)">POMI (international, Gulf)</option><option value="CESMM4 (civil engineering)">CESMM4 (civil engineering)</option><option value="plain net quantities as drawn">Net as drawn</option></select></label>
 <label class="f">Show quantities in<select id="units"><option value="m">Metric: m, sqm, cum</option><option value="i">Imperial: rft, sqft, cft</option></select></label></div></div>
 <div><label class="f">Things the drawings don't say<textarea id="assume" rows="5" placeholder="Floor height 3.2 m. Excavation 1.5 m deep. Plaster 12 mm inside, 20 mm outside. Steel lap 50d."></textarea></label></div></div>
@@ -153,8 +153,8 @@ footer{background:var(--soft)}
 <div id="out"></div></div></section>
 
 <footer class="band"><div class="in"><h2>How far to trust each number</h2><div class="know">
-<div><h3>Measured from the drawing</h3><p>Footings, columns and beams with their steel, from DWG, DXF or a PDF exported from CAD. Marks are counted on the layouts and sizes and bars come from the schedules. Beam lengths are net of columns. Block walls, doors, windows and lintels come from the floor plan PDF, when walls are filled with a colour and openings have sizes.</p></div>
-<div><h3>Read by Claude</h3><p>Slabs, interior, MEP, fabrication and every scanned sheet. Claude can miscount symbols or misread small text, so check these lines before you price or order.</p></div>
+<div><h3>Measured from the drawing</h3><p>Footings, columns, beams and slabs with their steel, from DWG, DXF or a PDF exported from CAD. Marks are counted on the layouts and sizes and bars come from the schedules. Beam lengths are net of columns. Block walls, doors, windows and lintels come from the floor plan PDF, when walls are filled with a colour and openings have sizes.</p></div>
+<div><h3>Read by Claude</h3><p>Staircases, interior, MEP, fabrication and every scanned sheet. Claude can miscount symbols or misread small text, so check these lines before you price or order.</p></div>
 <div><h3>Marked to check</h3><p>Lines that were scaled off the drawing, assumed, or have no size yet. A line with no size counts as zero. All quantities are net, without wastage.</p></div></div>
 <p><small>Sheets read by Claude, and CAD layer names, are sent to Claude and use your own Claude plan, so sign in to claude.ai first. Large PDF sheets take several minutes. Drawing files are not saved here; the quantities are. DWG files are opened with <a href="https://github.com/mlightcad/libredwg-web">LibreDWG for the web</a>, free software under GPL-3.0.</small></p></div></footer>
 
